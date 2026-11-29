@@ -212,3 +212,8 @@ Call `close()` when permanently disposing the feature.
 
 Automated verification is planned for the weekly scheduling testing
 milestone.
+
+### Weekly architecture and UML
+
+See [Weekly scheduling design](docs/weekly-schedule.md) for the
+class diagrams, execution flows, failure handling, and integration points.
