@@ -19,6 +19,7 @@ import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
+import javax.swing.JFormattedTextField;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -257,6 +258,12 @@ public final class WeeklyPlannerView extends JPanel
         recipePicker.setPreferredSize(new Dimension(250, 30));
         servingsSpinner.setPreferredSize(new Dimension(65, 30));
 
+        JSpinner.DefaultEditor servingsEditor =
+                (JSpinner.DefaultEditor) servingsSpinner.getEditor();
+
+        servingsEditor.getTextField().setFocusLostBehavior(
+                JFormattedTextField.PERSIST);
+
         JPanel controls =
                 new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
 
@@ -284,6 +291,36 @@ public final class WeeklyPlannerView extends JPanel
         return editor;
     }
 
+    /** Reads and validates the servings text before assigning a dinner. */
+    private int readServingsInput() {
+        JFormattedTextField field =
+                ((JSpinner.DefaultEditor) servingsSpinner.getEditor())
+                        .getTextField();
+
+        try {
+            int servings = Integer.parseInt(
+                    field.getText().trim());
+
+            if (servings >= 1 && servings <= 12) {
+                servingsSpinner.setValue(servings);
+                return servings;
+            }
+        } catch (NumberFormatException ignored) {
+            // Malformed input receives the same feedback below.
+        }
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Enter a whole number of servings from 1 to 12.",
+                "Invalid servings",
+                JOptionPane.ERROR_MESSAGE);
+
+        field.requestFocusInWindow();
+        field.selectAll();
+
+        return -1;
+    }
+
     private void requestAssignment() {
         MealPlanState snapshot = viewModel.getState();
 
@@ -297,10 +334,12 @@ public final class WeeklyPlannerView extends JPanel
             return;
         }
 
-        // Capture the selection before opening a modal dialog.
+        int servings = readServingsInput();
+
+        if (servings < 0) {return;}
+
+        // Capture the selection before opening a replacement dialog.
         LocalDate date = selectedDate;
-        int servings =
-                ((Number) servingsSpinner.getValue()).intValue();
 
         boolean occupied = snapshot.plan().dinners().stream()
                 .anyMatch(dinner -> dinner.date().equals(date));
