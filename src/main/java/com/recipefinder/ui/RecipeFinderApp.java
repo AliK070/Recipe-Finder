@@ -13,10 +13,19 @@ import com.recipefinder.usecases.search.searchrecipes.SearchRecipesInteractor;
 import com.recipefinder.usecases.search.searchrecipes.SearchRecipesOutputBoundary;
 import com.recipefinder.usecases.search.searchrecipes.SearchRecipesOutputData;
 
+import com.recipefinder.ui.windows.MainWindow;
+import javax.swing.SwingUtilities;
 import java.util.Scanner;
 
 public final class RecipeFinderApp {
     public static void main(String[] args) {
+        if (args.length == 0) {
+            SwingUtilities.invokeLater(() -> {
+                MainWindow window = new MainWindow();
+                window.setVisible(true);
+            });
+            return;
+        }
         TheMealDBRecipeGateway gateway = new TheMealDBRecipeGateway();
 
         Scanner scanner = new Scanner(System.in);
