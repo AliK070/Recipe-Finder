@@ -64,10 +64,10 @@ As a cook, I want to assign saved recipes to dates in my weekly schedule so I ca
 
 1. The cook enters a recipe name or partial name.
 2. The app validates the query and asks TheMealDB for matching recipes.
-3. The app shows the results. Available thumbnails load in the background.
+3. The app shows the results. The cook can filter by category or cuisine, sort by name, and thumbnails load in the background.
 4. The cook opens a result to see its ingredients and instructions.
 
-**Alternate flows.** A blank query prompts the cook to enter a name. An empty result shows a no-matches message. An API failure keeps the query visible for retry. If a thumbnail fails, the app shows a placeholder.
+**Alternate flows.** A blank query prompts the cook to enter a name. An empty result or filter selection shows a no-matches message. An API failure keeps the query visible for retry. If a thumbnail fails, the app shows a placeholder.
 
 ### Use Case 3 · Build the For You Page
 
