@@ -13,29 +13,18 @@ import com.recipefinder.usecases.search.searchrecipes.SearchRecipesInteractor;
 import com.recipefinder.usecases.search.searchrecipes.SearchRecipesOutputBoundary;
 import com.recipefinder.usecases.search.searchrecipes.SearchRecipesOutputData;
 
-import java.util.Scanner;
-
 public final class RecipeFinderApp {
     public static void main(String[] args) {
-        TheMealDBRecipeGateway gateway = new TheMealDBRecipeGateway();
-
-        Scanner scanner = new Scanner(System.in);
-        if (args.length > 0) {
-            if (args[0].equalsIgnoreCase("details") && args.length > 1) {
-                runDetails(gateway, args[1]);
-            } else {
-                runSearch(gateway, String.join(" ", args));
-            }
+        if (args.length == 0) {
+            new AppBuilder().start();
             return;
         }
 
-        System.out.println("Recipe Finder - TheMealDB search");
-        System.out.println("Type a recipe name, or 'exit' to quit.");
-        while (true) {
-            System.out.print("Search: ");
-            String query = scanner.nextLine().trim();
-            if (query.equalsIgnoreCase("exit") || query.equalsIgnoreCase("quit")) return;
-            runSearch(gateway, query);
+        TheMealDBRecipeGateway gateway = new TheMealDBRecipeGateway();
+        if (args[0].equalsIgnoreCase("details") && args.length > 1) {
+            runDetails(gateway, args[1]);
+        } else {
+            runSearch(gateway, String.join(" ", args));
         }
     }
 
