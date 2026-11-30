@@ -64,10 +64,10 @@ As a cook, I want to assign saved recipes to dates in my weekly schedule so I ca
 
 1. The cook enters a recipe name or partial name.
 2. The app validates the query and asks TheMealDB for matching recipes.
-3. The app shows the results. Available thumbnails load in the background.
+3. The app shows the results. The cook can filter by category or cuisine, sort by name, and thumbnails load in the background.
 4. The cook opens a result to see its ingredients and instructions.
 
-**Alternate flows.** A blank query prompts the cook to enter a name. An empty result shows a no-matches message. An API failure keeps the query visible for retry. If a thumbnail fails, the app shows a placeholder.
+**Alternate flows.** A blank query prompts the cook to enter a name. An empty result or filter selection shows a no-matches message. An API failure keeps the query visible for retry. If a thumbnail fails, the app shows a placeholder.
 
 ### Use Case 3 · Build the For You Page
 
@@ -128,3 +128,92 @@ As a cook, I want to assign saved recipes to dates in my weekly schedule so I ca
 ### Weekly Meal Plan
 
 `WeekKey` identifies a plan by profile and the Monday of the selected week. `MealPlan` maps dates to dinner slots, with at most one dinner per date. `DinnerSlot` holds a recipe key and a serving count from 1 to 12.
+
+## Weekly Schedule — Current Implementation
+
+The weekly scheduling feature has a standalone Swing development
+preview. It supports loading Monday–Sunday weeks, assigning or replacing
+saved recipes, clearing dinners, and persisting plans in JSON.
+
+Recipe names and thumbnails load through the existing RecipeGateway.
+A bounded memory cache avoids repeated downloads. Unavailable recipe
+metadata or images produce fallback content without changing dinner
+assignments.
+
+### Running the weekly preview
+
+Requirements: JDK 17 and Maven.
+
+Compile from the repository root:
+
+```bash
+mvn compile
+```
+
+In IntelliJ, run the main method in:
+
+```text
+com.recipefinder.ui.preview.WeeklyPlannerPreview
+```
+
+The preview uses a development account and two development favorites.
+It stores plans separately in:
+
+```text
+data/weekly-preview/meal-plans.json
+```
+
+This directory is ignored by Git.
+
+The preview includes controls for refreshing favorites, displaying an
+empty favorites list, and signing out and back into the development
+session.
+
+### Weekly UI structure
+
+- `ui/weekly/WeeklyPlannerFactory` constructs the feature.
+- `ui/weekly/WeeklyPlannerCoordinator` connects UI actions to scheduling
+  controllers and interactors.
+- `ui/weekly/WeeklyPlannerFeature` manages opening the screen, session
+  changes, favorites results, and resource cleanup.
+- `ui/views/WeeklyPlannerView` displays the schedule and editing controls.
+- `ui/components/DateSelectorPanel` and `MealSlotPanel` display the week
+  selector and individual dinner cards.
+- Scheduling presenters update `MealPlanViewModel` through `UiDispatcher`.
+
+### Application integration
+
+The application will supply the shared MealPlanRepository,
+MealPlanSession, SavedRecipeLookup, and RecipeGateway to
+WeeklyPlannerFactory.
+
+When showing the weekly screen, call `open()`.
+
+After login, logout, or changing accounts, call `sessionChanged()`.
+
+For each favorites refresh:
+
+1. Call `beginSavedRecipesLoad()` on Swing's event thread.
+2. Keep the returned request ID.
+3. Supply the result using `acceptSavedRecipeKeys(requestId, keys)`.
+4. Report a storage failure using
+   `showSavedRecipesError(requestId, message)`.
+
+An empty favorites list is a successful result. Outdated favorites
+responses are ignored.
+
+Call `close()` when permanently disposing the feature.
+
+### Remaining integration
+
+- Connect the actual favorites storage and loading use case.
+- Supply the session established by the login use case.
+- Host the weekly view in the main application's navigation.
+
+Automated verification is planned for the weekly scheduling testing
+milestone.
+
+### Weekly architecture and UML
+
+See [Weekly scheduling design](docs/weekly-schedule.md) for the
+class diagrams, execution flows, failure handling, and integration points.
