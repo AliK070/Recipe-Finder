@@ -8,6 +8,7 @@ import com.recipefinder.ui.components.MealSlotPanel;
 import com.recipefinder.usecases.mealplan.common.MealPlanFailure.Code;
 import com.recipefinder.usecases.mealplan.common.PlannedDinnerData;
 import com.recipefinder.frameworks_drivers.images.RecipeDisplayLoader;
+import com.recipefinder.entities.RecipeKey;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
@@ -516,6 +517,17 @@ public final class WeeklyPlannerView extends JPanel
     /** Returns the Monday currently displayed by the week selector. */
     public LocalDate getSelectedWeek() {
         return weekSelector.getWeekStart();
+    }
+
+    /** Supplies one navigation callback to all seven dinner cards. */
+    public void setOnRecipeRequested(Consumer<RecipeKey> listener) {
+        Objects.requireNonNull(listener, "listener");
+
+        onUiThread(() -> {
+            for (MealSlotPanel slot : slots) {
+                slot.setOnRecipeRequested(listener);
+            }
+        });
     }
 
     /** Supplies the display loader to all seven dinner cards. */

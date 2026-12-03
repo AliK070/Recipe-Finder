@@ -17,12 +17,14 @@ import com.recipefinder.testutils.FakeMealPlanRepository;
 import com.recipefinder.ui.views.WeeklyPlannerView;
 import com.recipefinder.ui.views.WeeklyPlannerView.SavedRecipeOption;
 import com.recipefinder.usecases.mealplan.common.MealPlanData;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
@@ -510,6 +512,52 @@ class WeeklyPlannerFeatureTest {
         assertThrows(
                 IllegalStateException.class,
                 feature::close);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void recipeNavigationRejectsASessionThatChangedBeforeTheScreenWasNotified(
+            boolean signedOut) throws Exception {
+
+        MealPlan plan = new MealPlan(new WeekKey(USER, MONDAY))
+                .withDinner(
+                        MONDAY,
+                        new DinnerSlot(SOUP, 2));
+
+        repository.seed(new MealPlanSnapshot(plan, 1L));
+
+        List<RecipeKey> opened = new ArrayList<>();
+
+        onUiThread(() ->
+                feature.setOnRecipeRequested(opened::add));
+
+        openFeature();
+
+        onUiThread(() -> {
+            JButton openButton = componentsIn(view).stream()
+                    .filter(component ->
+                            component instanceof JButton button
+                                    && "View recipe".equals(button.getText())
+                                    && button.isEnabled())
+                    .map(component -> (JButton) component)
+                    .findFirst()
+                    .orElseThrow();
+
+            openButton.doClick(0);
+
+            assertEquals(List.of(SOUP), opened);
+
+            // The live session changes before the view is notified.
+            currentUser.set(
+                    signedOut
+                            ? null
+                            : new UserId("user-b"));
+
+            openButton.doClick(0);
+
+            // The second click must not navigate.
+            assertEquals(List.of(SOUP), opened);
+        });
     }
 
     private void openFeature() throws Exception {

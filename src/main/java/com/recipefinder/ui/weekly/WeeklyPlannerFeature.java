@@ -17,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
 
 /**
  * Owns the weekly screen and its background resources.
@@ -67,6 +68,28 @@ public final class WeeklyPlannerFeature implements AutoCloseable {
 
     public WeeklyPlannerView getView() {
         return view;
+    }
+
+    /** Connect recipe navigation on Swing's event thread. */
+    public void setOnRecipeRequested(Consumer<RecipeKey> listener) {
+        requireUiThread();
+        Objects.requireNonNull(listener, "listener");
+
+        if (closed) {
+            return;
+        }
+
+        view.setOnRecipeRequested(key -> {
+            if (!closed
+                    && viewModel.getState().hasLoadedWeek()
+                    && !viewModel.getState().busy()
+                    && Objects.equals(
+                    viewModel.getState().userId(),
+                    currentUserId())) {
+
+                listener.accept(key);
+            }
+        });
     }
 
     /** Call when the application shows the weekly screen. */

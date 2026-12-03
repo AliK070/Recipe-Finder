@@ -10,7 +10,11 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.UIManager;
+import javax.swing.SwingUtilities;
 
+import java.awt.Cursor;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -47,6 +51,11 @@ public final class MealSlotPanel extends JPanel {
     private final JTextArea dinnerText = new JTextArea();
     private final JLabel servingsLabel = new JLabel(" ");
     private final JButton selectButton = new JButton("Select day");
+    private final JButton recipeButton = new JButton("View recipe");
+
+    private Consumer<RecipeKey> recipeRequested;
+    private RecipeKey displayedRecipe;
+    private boolean canOpenRecipe;
 
     private RecipeDisplayLoader recipeDisplayLoader;
     private LocalDate date;
@@ -87,7 +96,29 @@ public final class MealSlotPanel extends JPanel {
 
         add(heading, BorderLayout.NORTH);
         add(content, BorderLayout.CENTER);
-        add(selectButton, BorderLayout.SOUTH);
+        JPanel actions = new JPanel(new GridLayout(0, 1, 0, 6));
+        actions.setOpaque(false);
+        actions.add(selectButton);
+        actions.add(recipeButton);
+
+        add(actions, BorderLayout.SOUTH);
+
+        recipeButton.addActionListener(
+                event -> openDisplayedRecipe());
+
+        MouseAdapter recipeClick = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (SwingUtilities.isLeftMouseButton(event)) {
+                    openDisplayedRecipe();
+                }
+            }
+        };
+
+        imageLabel.addMouseListener(recipeClick);
+        dinnerText.addMouseListener(recipeClick);
+
+        updateRecipeNavigation();
 
         selectButton.addActionListener(event -> {
             if (date != null) {
@@ -103,6 +134,40 @@ public final class MealSlotPanel extends JPanel {
                 recipeDisplayLoader, "recipeDisplayLoader");
     }
 
+    /** Connects recipe navigation without depending on a details view. */
+    public void setOnRecipeRequested(Consumer<RecipeKey> listener) {
+        recipeRequested = Objects.requireNonNull(
+                listener,
+                "listener");
+
+        updateRecipeNavigation();
+    }
+
+    private void updateRecipeNavigation() {
+        boolean enabled =
+                canOpenRecipe && recipeRequested != null;
+
+        recipeButton.setVisible(recipeRequested != null);
+        recipeButton.setEnabled(enabled);
+
+        Cursor cursor = Cursor.getPredefinedCursor(
+                enabled
+                        ? Cursor.HAND_CURSOR
+                        : Cursor.DEFAULT_CURSOR);
+
+        imageLabel.setCursor(cursor);
+        dinnerText.setCursor(cursor);
+    }
+
+    private void openDisplayedRecipe() {
+        if (canOpenRecipe
+                && recipeRequested != null
+                && displayedRecipe != null) {
+
+            recipeRequested.accept(displayedRecipe);
+        }
+    }
+
     public void showSlot(
             LocalDate date,
             PlannedDinnerData dinner,
@@ -111,6 +176,15 @@ public final class MealSlotPanel extends JPanel {
             boolean busy) {
 
         this.date = Objects.requireNonNull(date, "date");
+        displayedRecipe = loaded && dinner != null
+                ? new RecipeKey(
+                dinner.recipeProvider(),
+                dinner.recipeId())
+                : null;
+
+        canOpenRecipe = displayedRecipe != null && !busy;
+
+        updateRecipeNavigation();
 
         long currentRender = ++renderVersion;
 
