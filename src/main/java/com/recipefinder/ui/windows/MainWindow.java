@@ -19,6 +19,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 
+import com.recipefinder.entities.RecipeKey;
 import com.recipefinder.entities.RecipeSummary;
 import com.recipefinder.entities.UserId;
 import com.recipefinder.interface_adapters.controllers.LogoutController;
@@ -129,6 +130,10 @@ public final class MainWindow extends JFrame {
                 components.recipeGateway,
                 LocalDate.now());
 
+        weeklyPlannerFeature.setOnRecipeRequested(
+                key -> showRecipeDetails(key, WEEKLY_PLANNER_VIEW));
+
+
         // Add views to CardLayout.
         container.add(searchView, SEARCH_VIEW);
         container.add(forYouView, FOR_YOU_VIEW);
@@ -219,9 +224,13 @@ public final class MainWindow extends JFrame {
     }
 
     private void showRecipeDetails(RecipeSummary recipe, String returnView) {
+        showRecipeDetails(recipe.getKey(), returnView);
+    }
+
+    private void showRecipeDetails(RecipeKey recipeKey, String returnView) {
         detailsView.setOnBack(() -> navigator.show(returnView));
         navigator.show(DETAILS_VIEW);
-        detailsView.load(recipe.getKey());
+        detailsView.load(recipeKey);
     }
 
     private void loadForYou() {
