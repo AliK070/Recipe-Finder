@@ -12,6 +12,11 @@ import com.recipefinder.interfaces.SavedRecipeLookup;
 import com.recipefinder.interfaces.SessionManager;
 import com.recipefinder.ui.weekly.WeeklyPlannerFactory;
 import com.recipefinder.ui.weekly.WeeklyPlannerFeature;
+import com.recipefinder.interface_adapters.controllers.GetRecipeDetailsController;
+import com.recipefinder.interface_adapters.presenters.GetRecipeDetailsPresenter;
+import com.recipefinder.interface_adapters.viewmodels.RecipeDetailsViewModel;
+import com.recipefinder.ui.views.RecipeDetailsView;
+import com.recipefinder.usecases.search.getrecipedetails.GetRecipeDetailsInteractor;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -20,6 +25,7 @@ import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
+import java.awt.CardLayout;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -35,6 +41,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class WeeklyPlannerPreview {
 
     private static final String PREVIEW_USER_ID = "ui-preview";
+    private static final String WEEKLY_CARD = "weekly";
+    private static final String DETAILS_CARD = "details";
 
     private WeeklyPlannerPreview() {
     }
@@ -83,12 +91,15 @@ public final class WeeklyPlannerPreview {
                     && favorites.contains(recipeKey);
         };
 
+        TheMealDBRecipeGateway gateway =
+                new TheMealDBRecipeGateway();
+
         WeeklyPlannerFeature feature =
                 WeeklyPlannerFactory.create(
                         repository,
                         mealPlanSession,
                         savedRecipeLookup,
-                        new TheMealDBRecipeGateway(),
+                        gateway,
                         LocalDate.now());
 
         JButton reloadFavorites =
@@ -154,9 +165,62 @@ public final class WeeklyPlannerPreview {
         developmentControls.add(emptyFavorites);
         developmentControls.add(sessionButton);
 
-        JPanel content = new JPanel(new BorderLayout());
-        content.add(developmentControls, BorderLayout.NORTH);
-        content.add(feature.getView(), BorderLayout.CENTER);
+        JPanel weeklyContent = new JPanel(new BorderLayout());
+
+        weeklyContent.add(
+                developmentControls,
+                BorderLayout.NORTH);
+
+        weeklyContent.add(
+                feature.getView(),
+                BorderLayout.CENTER);
+
+        CardLayout cardLayout = new CardLayout();
+        JPanel content = new JPanel(cardLayout);
+
+        JPanel detailsContent = new JPanel(new BorderLayout());
+
+        content.add(weeklyContent, WEEKLY_CARD);
+        content.add(detailsContent, DETAILS_CARD);
+
+        feature.setOnRecipeRequested(key -> {
+            // Each opened recipe gets separate display state.
+            // A previous request cannot overwrite the next recipe's view.
+            RecipeDetailsViewModel detailsModel =
+                    new RecipeDetailsViewModel();
+
+            GetRecipeDetailsPresenter detailsPresenter =
+                    new GetRecipeDetailsPresenter(detailsModel);
+
+            GetRecipeDetailsController detailsController =
+                    new GetRecipeDetailsController(
+                            new GetRecipeDetailsInteractor(
+                                    gateway,
+                                    detailsPresenter),
+                            detailsModel);
+
+            RecipeDetailsView detailsView =
+                    new RecipeDetailsView(
+                            detailsController,
+                            detailsModel);
+
+            detailsView.setOnBack(() -> {
+                cardLayout.show(content, WEEKLY_CARD);
+                detailsContent.removeAll();
+            });
+
+            detailsContent.removeAll();
+
+            detailsContent.add(
+                    detailsView,
+                    BorderLayout.CENTER);
+
+            detailsContent.revalidate();
+            detailsContent.repaint();
+
+            cardLayout.show(content, DETAILS_CARD);
+            detailsView.load(key);
+        });
 
         JFrame frame = new JFrame(
                 "Recipe Finder - Weekly development preview");
