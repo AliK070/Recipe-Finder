@@ -2,8 +2,11 @@ package com.recipefinder.frameworks_drivers.persistence.json;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.recipefinder.entities.Account;
+import com.recipefinder.entities.Ingredient;
 import com.recipefinder.entities.UserId;
 import com.recipefinder.interfaces.AccountRepository;
 import java.io.IOException;
@@ -30,8 +33,23 @@ public final class JsonAccountRepository implements AccountRepository {
 
     JsonAccountRepository(Path file, ObjectMapper mapper, AtomicJsonWriter writer) {
         this.file = Objects.requireNonNull(file, "file");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.mapper = configureMapper(Objects.requireNonNull(mapper, "mapper"));
         this.writer = Objects.requireNonNull(writer, "writer");
+    }
+
+    /** Applies persistence-only Jackson mappings without adding JSON dependencies to entities. */
+    static ObjectMapper configureMapper(ObjectMapper mapper) {
+        mapper.addMixIn(Ingredient.class, IngredientJsonMixIn.class);
+        return mapper;
+    }
+
+    /** Jackson creator metadata for the immutable Ingredient entity. */
+    abstract static class IngredientJsonMixIn {
+        @JsonCreator
+        IngredientJsonMixIn(
+                @JsonProperty("name") String name,
+                @JsonProperty("measurement") String measurement) {
+        }
     }
 
     @Override
