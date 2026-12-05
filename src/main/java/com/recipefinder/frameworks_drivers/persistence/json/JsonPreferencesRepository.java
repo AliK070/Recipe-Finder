@@ -31,7 +31,8 @@ public final class JsonPreferencesRepository implements PreferencesRepository {
 
     JsonPreferencesRepository(Path accountsFile, ObjectMapper mapper, AtomicJsonWriter writer) {
         this.accountsFile = Objects.requireNonNull(accountsFile, "accountsFile");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.mapper = JsonAccountRepository.configureMapper(
+                Objects.requireNonNull(mapper, "mapper"));
         this.writer = Objects.requireNonNull(writer, "writer");
     }
 

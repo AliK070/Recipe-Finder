@@ -2,7 +2,9 @@ package com.recipefinder.usecases.favorites.loadfavorites;
 
 import com.recipefinder.entities.FavoriteCollection;
 import com.recipefinder.entities.RecipeKey;
+import com.recipefinder.entities.RecipeSummary;
 import com.recipefinder.interfaces.FavoriteRepository;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -28,16 +30,21 @@ public final class LoadFavoritesInteractor implements LoadFavoritesInputBoundary
         }
 
         Set<RecipeKey> recipeKeys;
+        List<RecipeSummary> summaries;
         try {
-            recipeKeys = favoriteRepository.findByUserId(inputData.userId())
+            FavoriteCollection favorites = favoriteRepository.findByUserId(inputData.userId())
                     .map(FavoriteCollection::recipeKeys)
-                    .orElseGet(Set::of);
+                    .map(keys -> new FavoriteCollection(inputData.userId(), keys))
+                    .orElseGet(() -> new FavoriteCollection(inputData.userId(), Set.of()));
+            recipeKeys = favorites.recipeKeys();
+            summaries = List.copyOf(favoriteRepository.findSavedRecipeSummariesByUserId(inputData.userId()));
         } catch (RuntimeException exception) {
             presenter.present(LoadFavoritesOutputData.failure(
                     inputData.userId(), "Could not load favorites. Please try again."));
             return;
         }
 
-        presenter.present(LoadFavoritesOutputData.success(inputData.userId(), recipeKeys));
+        presenter.present(LoadFavoritesOutputData.success(
+                inputData.userId(), recipeKeys, summaries));
     }
 }

@@ -40,13 +40,27 @@ public final class SaveFavoriteInteractor implements SaveFavoriteInputBoundary {
         }
 
         if (favorites.contains(inputData.recipeKey())) {
+            if (inputData.recipeSummary() != null) {
+                try {
+                    favoriteRepository.saveRecipeSummary(inputData.userId(), inputData.recipeSummary());
+                } catch (RuntimeException exception) {
+                    presenter.present(SaveFavoriteOutputData.failure(
+                            inputData.userId(), inputData.recipeKey(),
+                            "Could not update the saved recipe details. Please try again."));
+                    return;
+                }
+            }
             presenter.present(SaveFavoriteOutputData.alreadySaved(
                     inputData.userId(), inputData.recipeKey()));
             return;
         }
 
         try {
-            favoriteRepository.save(favorites.add(inputData.recipeKey()));
+            if (inputData.recipeSummary() == null) {
+                favoriteRepository.save(favorites.add(inputData.recipeKey()));
+            } else {
+                favoriteRepository.saveRecipeSummary(inputData.userId(), inputData.recipeSummary());
+            }
         } catch (RuntimeException exception) {
             presenter.present(SaveFavoriteOutputData.failure(
                     inputData.userId(),

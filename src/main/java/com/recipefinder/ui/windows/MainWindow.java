@@ -4,9 +4,13 @@ package com.recipefinder.ui.windows;
 import com.recipefinder.interface_adapters.controllers.LogoutController;
 import com.recipefinder.interface_adapters.presenters.LogoutPresenter;
 import com.recipefinder.interface_adapters.viewmodels.LogoutViewModel;
+import com.recipefinder.entities.UserId;
+import com.recipefinder.entities.RecipeSummary;
 
 import com.recipefinder.ui.AppBuilder;
 import com.recipefinder.ui.navigation.ViewNavigator;
+import com.recipefinder.ui.views.FavoritesView;
+import com.recipefinder.ui.views.ForYouView;
 import com.recipefinder.ui.views.PreferencesView;
 import com.recipefinder.ui.views.RecipeDetailsView;
 import com.recipefinder.ui.views.SearchView;
@@ -17,11 +21,13 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.WindowConstants;
+import javax.swing.SwingWorker;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.FlowLayout;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Main application window shown after a user logs in.
@@ -30,23 +36,34 @@ import java.util.Objects;
 public final class MainWindow extends JFrame {
 
     public static final String SEARCH_VIEW = "search";
+    public static final String FOR_YOU_VIEW = "for-you";
+    public static final String FAVORITES_VIEW = "favorites";
     public static final String DETAILS_VIEW = "details";
     public static final String PREFERENCES_VIEW = "preferences";
 
     private final LogoutController logoutController;
     private final LogoutPresenter logoutPresenter;
     private final Runnable onLogout;
+    private final AppBuilder.AppComponents components;
+    private ViewNavigator navigator;
+    private RecipeDetailsView detailsView;
+    private SearchView searchView;
+    private ForYouView forYouView;
+    private FavoritesView favoritesView;
 
     private final CardLayout layout = new CardLayout();
     private final JPanel container = new JPanel(layout);
 
     public MainWindow(
+            AppBuilder.AppComponents components,
             PreferencesView preferencesView,
             LogoutController logoutController,
             LogoutPresenter logoutPresenter,
             Runnable onLogout) {
 
         super("Recipe Finder");
+
+        this.components = Objects.requireNonNull(components, "components");
 
         this.logoutController =
                 Objects.requireNonNull(logoutController, "logoutController");
@@ -62,15 +79,10 @@ public final class MainWindow extends JFrame {
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setLayout(new BorderLayout(8, 8));
 
-        // Build recipe components.
-        AppBuilder.AppComponents components =
-                new AppBuilder().getRecipeComponents();
-
-        ViewNavigator navigator =
-                new ViewNavigator(container, layout);
+        navigator = new ViewNavigator(container, layout);
 
         // Recipe details view.
-        RecipeDetailsView detailsView = new RecipeDetailsView(
+        detailsView = new RecipeDetailsView(
                 components.detailsController,
                 components.detailsViewModel);
 
@@ -78,16 +90,32 @@ public final class MainWindow extends JFrame {
                 () -> navigator.show(SEARCH_VIEW));
 
         // Recipe search view.
-        SearchView searchView = new SearchView(
+        searchView = new SearchView(
                 components.searchController,
                 components.searchViewModel,
-                recipe -> {
-                    navigator.show(DETAILS_VIEW);
-                    detailsView.load(recipe.getKey());
-                });
+                recipe -> showRecipeDetails(recipe, SEARCH_VIEW),
+                this::toggleFavoriteFromSearch);
+        searchView.setFavoriteActionsEnabled(false);
+
+        forYouView = new ForYouView(
+                components.forYouViewModel,
+                recipe -> showRecipeDetails(recipe, FOR_YOU_VIEW),
+                this::toggleFavoriteFromForYou);
+
+        favoritesView = new FavoritesView(
+                components.sessionManager,
+                components.loadFavoritesController,
+                components.favoritesViewModel,
+                components.removeFavoriteController,
+                components.favoriteActionViewModel,
+                components.recipeGateway,
+                recipe -> showRecipeDetails(recipe, FAVORITES_VIEW));
+        favoritesView.setOnFavoritesChanged(this::refreshForYouFavoriteKeys);
 
         // Add views to CardLayout.
         container.add(searchView, SEARCH_VIEW);
+        container.add(forYouView, FOR_YOU_VIEW);
+        container.add(favoritesView, FAVORITES_VIEW);
         container.add(detailsView, DETAILS_VIEW);
         container.add(preferencesView, PREFERENCES_VIEW);
 
@@ -95,8 +123,22 @@ public final class MainWindow extends JFrame {
         JLabel titleLabel = new JLabel("Recipe Finder");
 
         JButton searchButton = new JButton("Recipes");
-        searchButton.addActionListener(
-                event -> navigator.show(SEARCH_VIEW));
+        searchButton.addActionListener(event -> {
+            navigator.show(SEARCH_VIEW);
+            refreshForYouFavoriteKeys();
+        });
+
+        JButton forYouButton = new JButton("For You");
+        forYouButton.addActionListener(event -> {
+            navigator.show(FOR_YOU_VIEW);
+            loadForYou();
+        });
+
+        JButton favoritesButton = new JButton("Saved");
+        favoritesButton.addActionListener(event -> {
+            favoritesView.refresh();
+            navigator.show(FAVORITES_VIEW);
+        });
 
         JButton preferencesButton = new JButton("Preferences");
         preferencesButton.addActionListener(
@@ -109,6 +151,8 @@ public final class MainWindow extends JFrame {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
         actions.add(searchButton);
+        actions.add(forYouButton);
+        actions.add(favoritesButton);
         actions.add(preferencesButton);
         actions.add(logoutButton);
 
@@ -119,11 +163,193 @@ public final class MainWindow extends JFrame {
         add(header, BorderLayout.NORTH);
         add(container, BorderLayout.CENTER);
 
-        setSize(720, 620);
+        setSize(940, 620);
         setLocationRelativeTo(null);
 
         // Show recipe search after login.
         navigator.show(SEARCH_VIEW);
+        refreshForYouFavoriteKeys();
+    }
+
+    private void showRecipeDetails(RecipeSummary recipe, String returnView) {
+        detailsView.setOnBack(() -> navigator.show(returnView));
+        navigator.show(DETAILS_VIEW);
+        detailsView.load(recipe.getKey());
+    }
+
+    private void loadForYou() {
+        UserId userId = components.sessionManager.getCurrentUserId().orElse(null);
+        if (userId == null) {
+            components.getForYouController.execute(null);
+            forYouView.showFavoriteLoadError("Sign in to load saved status.");
+            searchView.showFavoriteLoadError("Sign in to load saved status.");
+            return;
+        }
+
+        forYouView.setFavoriteActionsEnabled(false);
+        searchView.setFavoriteActionsEnabled(false);
+        components.forYouViewModel.setLoading(true);
+        components.forYouViewModel.setErrorMessage("");
+
+        new SwingWorker<FavoriteLoadResult, Void>() {
+            @Override
+            protected FavoriteLoadResult doInBackground() {
+                components.forYouLoadFavoritesController.load(userId);
+                boolean success = components.forYouFavoritesViewModel.isSuccess();
+                Set<com.recipefinder.entities.RecipeKey> keys =
+                        components.forYouFavoritesViewModel.getRecipeKeys();
+                String message = components.forYouFavoritesViewModel.getMessage();
+
+                components.getForYouController.execute(userId);
+                return new FavoriteLoadResult(success, keys, message);
+            }
+
+            @Override
+            protected void done() {
+                if (!components.sessionManager.getCurrentUserId()
+                        .filter(userId::equals).isPresent()) {
+                    return;
+                }
+                try {
+                    FavoriteLoadResult result = get();
+                    if (result.success()) {
+                        forYouView.setFavoriteKeys(result.recipeKeys());
+                        forYouView.setFavoriteActionsEnabled(true);
+                        searchView.setFavoriteKeys(result.recipeKeys());
+                        searchView.setFavoriteActionsEnabled(true);
+                    } else {
+                        forYouView.showFavoriteLoadError(result.message());
+                        searchView.showFavoriteLoadError(result.message());
+                    }
+                } catch (Exception exception) {
+                    components.forYouViewModel.setErrorMessage(
+                            "Could not load recommendations. Please try again.");
+                    forYouView.showFavoriteLoadError(
+                            "Could not load saved recipes. Please try again.");
+                    searchView.showFavoriteLoadError(
+                            "Could not load saved recipes. Please try again.");
+                }
+            }
+        }.execute();
+    }
+
+    private void refreshForYouFavoriteKeys() {
+        UserId userId = components.sessionManager.getCurrentUserId().orElse(null);
+        if (userId == null) {
+            forYouView.showFavoriteLoadError("Sign in to load saved status.");
+            searchView.showFavoriteLoadError("Sign in to load saved status.");
+            return;
+        }
+
+        forYouView.setFavoriteActionsEnabled(false);
+        searchView.setFavoriteActionsEnabled(false);
+
+        new SwingWorker<FavoriteLoadResult, Void>() {
+            @Override
+            protected FavoriteLoadResult doInBackground() {
+                components.forYouLoadFavoritesController.load(userId);
+                return new FavoriteLoadResult(
+                        components.forYouFavoritesViewModel.isSuccess(),
+                        components.forYouFavoritesViewModel.getRecipeKeys(),
+                        components.forYouFavoritesViewModel.getMessage());
+            }
+
+            @Override
+            protected void done() {
+                if (!components.sessionManager.getCurrentUserId()
+                        .filter(userId::equals).isPresent()) {
+                    return;
+                }
+                try {
+                    FavoriteLoadResult result = get();
+                    if (result.success()) {
+                        forYouView.setFavoriteKeys(result.recipeKeys());
+                        forYouView.setFavoriteActionsEnabled(true);
+                        searchView.setFavoriteKeys(result.recipeKeys());
+                        searchView.setFavoriteActionsEnabled(true);
+                    } else {
+                        forYouView.showFavoriteLoadError(result.message());
+                        searchView.showFavoriteLoadError(result.message());
+                    }
+                } catch (Exception exception) {
+                    forYouView.showFavoriteLoadError(
+                            "Could not load saved recipes. Please try again.");
+                    searchView.showFavoriteLoadError(
+                            "Could not load saved recipes. Please try again.");
+                }
+            }
+        }.execute();
+    }
+
+    private void toggleFavoriteFromForYou(RecipeSummary recipe) {
+        toggleFavorite(recipe, forYouView.isFavorite(recipe.getKey()));
+    }
+
+    private void toggleFavoriteFromSearch(RecipeSummary recipe) {
+        toggleFavorite(recipe, searchView.isFavorite(recipe.getKey()));
+    }
+
+    private void toggleFavorite(RecipeSummary recipe, boolean currentlySaved) {
+        UserId userId = components.sessionManager.getCurrentUserId().orElse(null);
+        if (userId == null) {
+            forYouView.showFavoriteActionMessage(
+                    "Sign in to update saved recipes.", true);
+            searchView.showFavoriteActionMessage(
+                    "Sign in to update saved recipes.", true);
+            return;
+        }
+
+        forYouView.setFavoriteActionsEnabled(false);
+        searchView.setFavoriteActionsEnabled(false);
+        new SwingWorker<Boolean, Void>() {
+            @Override
+            protected Boolean doInBackground() {
+                if (currentlySaved) {
+                    components.removeFavoriteController.remove(userId, recipe.getKey());
+                } else {
+                    components.saveFavoriteController.save(userId, recipe);
+                }
+                return components.favoriteActionViewModel.isSuccess();
+            }
+
+            @Override
+            protected void done() {
+                if (!components.sessionManager.getCurrentUserId()
+                        .filter(userId::equals).isPresent()) {
+                    return;
+                }
+                try {
+                    if (get()) {
+                        forYouView.updateFavorite(recipe.getKey(), !currentlySaved);
+                        searchView.updateFavorite(recipe.getKey(), !currentlySaved);
+                        favoritesView.refresh();
+                        forYouView.showFavoriteActionMessage(
+                                components.favoriteActionViewModel.getMessage(), false);
+                        searchView.showFavoriteActionMessage(
+                                components.favoriteActionViewModel.getMessage(), false);
+                    } else {
+                        forYouView.showFavoriteActionMessage(
+                                components.favoriteActionViewModel.getMessage(), true);
+                        searchView.showFavoriteActionMessage(
+                                components.favoriteActionViewModel.getMessage(), true);
+                    }
+                } catch (Exception exception) {
+                    forYouView.showFavoriteActionMessage(
+                            "Could not update saved recipes. Please try again.", true);
+                    searchView.showFavoriteActionMessage(
+                            "Could not update saved recipes. Please try again.", true);
+                } finally {
+                    forYouView.setFavoriteActionsEnabled(true);
+                    searchView.setFavoriteActionsEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    private record FavoriteLoadResult(
+            boolean success,
+            Set<com.recipefinder.entities.RecipeKey> recipeKeys,
+            String message) {
     }
 
     /**
@@ -147,8 +373,19 @@ public final class MainWindow extends JFrame {
                         : JOptionPane.ERROR_MESSAGE);
 
         if (viewModel.loggedOut()) {
+            forYouView.close();
             dispose();
             onLogout.run();
         }
+    }
+
+    /** Exposes the same session manager used by login and logout to session-aware screens. */
+    public com.recipefinder.interfaces.SessionManager getSessionManager() {
+        return components.sessionManager;
+    }
+
+    /** Returns the lookup backed by the same Favorites repository used by the Saved screen. */
+    public com.recipefinder.interfaces.SavedRecipeLookup getSavedRecipeLookup() {
+        return components.savedRecipeLookup;
     }
 }

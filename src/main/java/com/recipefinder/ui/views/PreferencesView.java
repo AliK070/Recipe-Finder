@@ -12,6 +12,7 @@ import com.recipefinder.interface_adapters.presenters.UpdatePreferencesPresenter
 import com.recipefinder.interface_adapters.viewmodels.PreferencesViewModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.Arrays;
@@ -19,6 +20,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -52,6 +54,40 @@ public final class PreferencesView extends JPanel {
     private static final List<String> CATEGORY_OPTIONS = List.of(
             "Beef", "Breakfast", "Chicken", "Dessert", "Goat", "Lamb", "Miscellaneous",
             "Pasta", "Pork", "Seafood", "Side", "Starter", "Vegan", "Vegetarian");
+    private static final Map<String, String> CUISINE_COUNTRY_CODES = Map.ofEntries(
+            Map.entry("Afghan", "AF"), Map.entry("Albanian", "AL"), Map.entry("Algerian", "DZ"),
+            Map.entry("American", "US"), Map.entry("Andorran", "AD"), Map.entry("Angolan", "AO"),
+            Map.entry("Argentine", "AR"), Map.entry("Armenian", "AM"), Map.entry("Australian", "AU"),
+            Map.entry("Austrian", "AT"), Map.entry("Azerbaijani", "AZ"), Map.entry("Bahraini", "BH"),
+            Map.entry("Bangladeshi", "BD"), Map.entry("Belgian", "BE"), Map.entry("Brazilian", "BR"),
+            Map.entry("British", "GB"), Map.entry("Bulgarian", "BG"), Map.entry("Cambodian", "KH"),
+            Map.entry("Canadian", "CA"), Map.entry("Chinese", "CN"), Map.entry("Croatian", "HR"),
+            Map.entry("Cuban", "CU"), Map.entry("Czech", "CZ"), Map.entry("Danish", "DK"),
+            Map.entry("Dutch", "NL"), Map.entry("Egyptian", "EG"), Map.entry("Filipino", "PH"),
+            Map.entry("Finnish", "FI"), Map.entry("French", "FR"), Map.entry("Georgian", "GE"),
+            Map.entry("German", "DE"), Map.entry("Greek", "GR"), Map.entry("Hungarian", "HU"),
+            Map.entry("Indian", "IN"), Map.entry("Indonesian", "ID"), Map.entry("Iranian", "IR"),
+            Map.entry("Iraqi", "IQ"), Map.entry("Irish", "IE"), Map.entry("Israeli", "IL"),
+            Map.entry("Italian", "IT"), Map.entry("Jamaican", "JM"), Map.entry("Japanese", "JP"),
+            Map.entry("Kenyan", "KE"), Map.entry("Malaysian", "MY"), Map.entry("Mexican", "MX"),
+            Map.entry("Moroccan", "MA"), Map.entry("Nepalese", "NP"), Map.entry("Nigerian", "NG"),
+            Map.entry("Norwegian", "NO"), Map.entry("Pakistani", "PK"), Map.entry("Palestinian", "PS"),
+            Map.entry("Peruvian", "PE"), Map.entry("Polish", "PL"), Map.entry("Portuguese", "PT"),
+            Map.entry("Romanian", "RO"), Map.entry("Russian", "RU"), Map.entry("Saudi Arabian", "SA"),
+            Map.entry("South African", "ZA"), Map.entry("South Korean", "KR"), Map.entry("Spanish", "ES"),
+            Map.entry("Sri Lankan", "LK"), Map.entry("Swedish", "SE"), Map.entry("Swiss", "CH"),
+            Map.entry("Syrian", "SY"), Map.entry("Thai", "TH"), Map.entry("Tunisian", "TN"),
+            Map.entry("Turkish", "TR"), Map.entry("Ukrainian", "UA"), Map.entry("Emirati", "AE"),
+            Map.entry("Vietnamese", "VN"));
+    private static final List<String> INGREDIENT_SUGGESTIONS = List.of(
+            "almond", "apple", "avocado", "basil", "beef", "bell pepper", "black pepper",
+            "broccoli", "butter", "carrot", "cheddar cheese", "chicken", "chickpeas", "chili",
+            "cilantro", "cinnamon", "coconut milk", "corn", "cumin", "egg", "feta cheese",
+            "fish", "flour", "garlic", "ginger", "green onion", "ground beef", "honey",
+            "lemon", "lettuce", "lime", "milk", "mushroom", "mustard", "olive oil", "onion",
+            "oregano", "pasta", "parsley", "peanut", "peas", "pork", "potato", "rice", "salmon",
+            "sesame", "shrimp", "soy sauce", "spinach", "sugar", "sweet potato", "thyme",
+            "tofu", "tomato", "tuna", "turkey", "yogurt");
 
     private final UserId userId;
     private final LoadPreferencesController loadController;
@@ -61,10 +97,14 @@ public final class PreferencesView extends JPanel {
 
     private final JComboBox<DietaryType> dietaryTypeBox = new JComboBox<>(DietaryType.values());
     private final Map<Allergen, JCheckBox> allergenBoxes = new EnumMap<>(Allergen.class);
-    private final JTextField excludedIngredientsField = new JTextField(24);
+    private final JTextField ingredientSearchField = new JTextField(24);
+    private final JPanel ingredientSuggestionsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+    private final JPanel selectedIngredientsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+    private final Set<String> excludedIngredientNames = new LinkedHashSet<>();
     private final JTextField cuisineSearchField = new JTextField(24);
     private final JTextField categorySearchField = new JTextField(24);
     private final Map<String, JCheckBox> cuisineBoxes = new LinkedHashMap<>();
+    private final Map<String, JPanel> cuisineChoiceRows = new LinkedHashMap<>();
     private final Map<String, JCheckBox> categoryBoxes = new LinkedHashMap<>();
     private final JPanel cuisineChoicesPanel = new JPanel(new GridLayout(0, 2, 6, 4));
     private final JPanel categoryChoicesPanel = new JPanel(new GridLayout(0, 2, 6, 4));
@@ -82,6 +122,13 @@ public final class PreferencesView extends JPanel {
         this.updateController = Objects.requireNonNull(updateController, "updateController");
         this.updatePresenter = Objects.requireNonNull(updatePresenter, "updatePresenter");
 
+        ingredientSearchField.setToolTipText("Search ingredients");
+        ingredientSearchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { updateIngredientSuggestions(); }
+            @Override public void removeUpdate(DocumentEvent event) { updateIngredientSuggestions(); }
+            @Override public void changedUpdate(DocumentEvent event) { updateIngredientSuggestions(); }
+        });
+
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         add(new JLabel("Food preferences"), BorderLayout.NORTH);
@@ -90,7 +137,7 @@ public final class PreferencesView extends JPanel {
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.add(createDietaryTypePanel());
         form.add(createAllergenPanel());
-        form.add(createTextFieldPanel("Ingredients to exclude (comma-separated):", excludedIngredientsField));
+        form.add(createIngredientsPanel());
         form.add(createMultiSelectPanel("Preferred cuisines / regions", CUISINE_OPTIONS,
                 cuisineBoxes, cuisineChoicesPanel, cuisineSearchField));
         form.add(createMultiSelectPanel("Preferred categories", CATEGORY_OPTIONS,
@@ -133,11 +180,19 @@ public final class PreferencesView extends JPanel {
         return section;
     }
 
-    private static JPanel createTextFieldPanel(String labelText, JTextField field) {
-        JPanel panel = new JPanel(new BorderLayout(4, 4));
-        panel.add(new JLabel(labelText), BorderLayout.NORTH);
-        panel.add(field, BorderLayout.CENTER);
-        return panel;
+    private JPanel createIngredientsPanel() {
+        JPanel section = new JPanel(new BorderLayout(4, 4));
+        section.setBorder(BorderFactory.createTitledBorder("Ingredients to exclude"));
+        JPanel content = new JPanel();
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        ingredientSuggestionsPanel.setOpaque(false);
+        selectedIngredientsPanel.setOpaque(false);
+        content.add(ingredientSearchField);
+        content.add(ingredientSuggestionsPanel);
+        content.add(selectedIngredientsPanel);
+        section.add(content, BorderLayout.CENTER);
+        renderSelectedIngredients();
+        return section;
     }
 
     private JPanel createMultiSelectPanel(
@@ -146,7 +201,7 @@ public final class PreferencesView extends JPanel {
             Map<String, JCheckBox> choices,
             JPanel choicesPanel,
             JTextField searchField) {
-        addMissingChoices(options, choices, choicesPanel);
+        addMissingChoices(options, choices, choicesPanel, choices == cuisineBoxes);
 
         JPanel panel = new JPanel(new BorderLayout(4, 4));
         panel.setBorder(BorderFactory.createTitledBorder(title));
@@ -155,38 +210,41 @@ public final class PreferencesView extends JPanel {
         searchPanel.add(searchField, BorderLayout.CENTER);
         panel.add(searchPanel, BorderLayout.NORTH);
         panel.add(choicesPanel, BorderLayout.CENTER);
-        addSearchListener(searchField, choices, choicesPanel);
-        filterChoices(searchField.getText(), choices, choicesPanel);
+        addSearchListener(searchField, choices, choicesPanel, choices == cuisineBoxes);
+        filterChoices(searchField.getText(), choices, choicesPanel, choices == cuisineBoxes);
         return panel;
     }
 
-    private static void addSearchListener(
-            JTextField searchField, Map<String, JCheckBox> choices, JPanel choicesPanel) {
+    private void addSearchListener(
+            JTextField searchField, Map<String, JCheckBox> choices, JPanel choicesPanel, boolean cuisines) {
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
-                filterChoices(searchField.getText(), choices, choicesPanel);
+                filterChoices(searchField.getText(), choices, choicesPanel, cuisines);
             }
 
             @Override
             public void removeUpdate(DocumentEvent event) {
-                filterChoices(searchField.getText(), choices, choicesPanel);
+                filterChoices(searchField.getText(), choices, choicesPanel, cuisines);
             }
 
             @Override
             public void changedUpdate(DocumentEvent event) {
-                filterChoices(searchField.getText(), choices, choicesPanel);
+                filterChoices(searchField.getText(), choices, choicesPanel, cuisines);
             }
         });
     }
 
-    private static void filterChoices(
-            String query, Map<String, JCheckBox> choices, JPanel choicesPanel) {
+    private void filterChoices(
+            String query, Map<String, JCheckBox> choices, JPanel choicesPanel, boolean cuisines) {
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
         choicesPanel.removeAll();
         choices.entrySet().stream()
                 .filter(entry -> entry.getKey().toLowerCase().contains(normalizedQuery))
-                .forEach(entry -> choicesPanel.add(entry.getValue()));
+                .forEach(entry -> {
+                    JPanel row = cuisines ? cuisineChoiceRows.get(entry.getKey()) : null;
+                    choicesPanel.add(row == null ? entry.getValue() : row);
+                });
         choicesPanel.revalidate();
         choicesPanel.repaint();
     }
@@ -205,7 +263,7 @@ public final class PreferencesView extends JPanel {
         FoodPreferences preferences = new FoodPreferences(
                 dietaryType,
                 selectedAllergens(),
-                parseIngredients(excludedIngredientsField.getText()),
+                selectedIngredients(),
                 selectedValues(cuisineBoxes),
                 selectedValues(categoryBoxes));
 
@@ -236,33 +294,49 @@ public final class PreferencesView extends JPanel {
         for (Map.Entry<Allergen, JCheckBox> entry : allergenBoxes.entrySet()) {
             entry.getValue().setSelected(preferences.excludedAllergens().contains(entry.getKey()));
         }
-        excludedIngredientsField.setText(preferences.excludedIngredients().stream()
+        excludedIngredientNames.clear();
+        preferences.excludedIngredients().stream()
                 .map(Ingredient::getName)
                 .sorted(String.CASE_INSENSITIVE_ORDER)
-                .collect(Collectors.joining(", ")));
+                .forEach(excludedIngredientNames::add);
+        ingredientSearchField.setText("");
+        renderSelectedIngredients();
         displaySelectedValues(cuisineBoxes, cuisineChoicesPanel, cuisineSearchField,
                 preferences.preferredCuisines());
         displaySelectedValues(categoryBoxes, categoryChoicesPanel, categorySearchField,
                 preferences.preferredCategories());
     }
 
-    private static void displaySelectedValues(
+    private void displaySelectedValues(
             Map<String, JCheckBox> choices,
             JPanel choicesPanel,
             JTextField searchField,
             Set<String> selectedValues) {
-        addMissingChoices(selectedValues, choices, choicesPanel);
+        addMissingChoices(selectedValues, choices, choicesPanel, choices == cuisineBoxes);
         choices.forEach((value, checkBox) -> checkBox.setSelected(selectedValues.contains(value)));
-        filterChoices(searchField.getText(), choices, choicesPanel);
+        filterChoices(searchField.getText(), choices, choicesPanel, choices == cuisineBoxes);
     }
 
-    private static void addMissingChoices(
+    private void addMissingChoices(
             Iterable<String> values,
             Map<String, JCheckBox> choices,
-            JPanel choicesPanel) {
+            JPanel choicesPanel,
+            boolean cuisines) {
         for (String value : values) {
             choices.computeIfAbsent(value, option -> {
                 JCheckBox checkBox = new JCheckBox(option);
+                String countryCode = cuisines ? CUISINE_COUNTRY_CODES.get(option) : null;
+                if (countryCode != null) {
+                    JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+                    row.setOpaque(false);
+                    JLabel flag = new JLabel(countryFlag(countryCode));
+                    flag.setFont(new Font("Apple Color Emoji", Font.PLAIN, 16));
+                    flag.setToolTipText("Country code: " + countryCode);
+                    row.add(flag);
+                    row.add(checkBox);
+                    cuisineChoiceRows.put(option, row);
+                    checkBox.setToolTipText("Cuisine from " + CUISINE_COUNTRY_CODES.get(option));
+                }
                 return checkBox;
             });
         }
@@ -275,10 +349,8 @@ public final class PreferencesView extends JPanel {
         messageLabel.setForeground(success ? new Color(0, 110, 40) : Color.RED);
     }
 
-    private static Set<Ingredient> parseIngredients(String text) {
-        return Arrays.stream(text.split(","))
-                .map(String::trim)
-                .filter(value -> !value.isEmpty())
+    private Set<Ingredient> selectedIngredients() {
+        return excludedIngredientNames.stream()
                 .map(Ingredient::new)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
@@ -287,5 +359,74 @@ public final class PreferencesView extends JPanel {
         return Arrays.stream(value.toLowerCase().split("_"))
                 .map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1))
                 .collect(Collectors.joining(" "));
+    }
+
+    private void updateIngredientSuggestions() {
+        String query = ingredientSearchField.getText().trim().toLowerCase(Locale.ROOT);
+        ingredientSuggestionsPanel.removeAll();
+        if (query.length() < 2) {
+            ingredientSuggestionsPanel.revalidate();
+            ingredientSuggestionsPanel.repaint();
+            return;
+        }
+        INGREDIENT_SUGGESTIONS.stream()
+                .filter(value -> value.toLowerCase(Locale.ROOT).startsWith(query))
+                .limit(8)
+                .forEach(value -> {
+                    if (!containsIngredient(value)) {
+                        JButton suggestion = new JButton(value);
+                        suggestion.setFocusable(false);
+                        suggestion.addActionListener(event -> addExcludedIngredient(value));
+                        ingredientSuggestionsPanel.add(suggestion);
+                    }
+                });
+        ingredientSuggestionsPanel.revalidate();
+        ingredientSuggestionsPanel.repaint();
+    }
+
+    private boolean containsIngredient(String ingredient) {
+        return excludedIngredientNames.stream().anyMatch(
+                selected -> selected.equalsIgnoreCase(ingredient));
+    }
+
+    private void addExcludedIngredient(String ingredient) {
+        if (!containsIngredient(ingredient)) {
+            excludedIngredientNames.add(ingredient);
+            renderSelectedIngredients();
+        }
+        ingredientSearchField.setText("");
+        ingredientSearchField.requestFocusInWindow();
+    }
+
+    private void removeExcludedIngredient(String ingredient) {
+        excludedIngredientNames.removeIf(selected -> selected.equalsIgnoreCase(ingredient));
+        renderSelectedIngredients();
+        ingredientSearchField.requestFocusInWindow();
+    }
+
+    private void renderSelectedIngredients() {
+        selectedIngredientsPanel.removeAll();
+        excludedIngredientNames.stream().sorted(String.CASE_INSENSITIVE_ORDER).forEach(ingredient -> {
+            JPanel chip = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+            chip.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(190, 205, 200)),
+                    BorderFactory.createEmptyBorder(2, 5, 2, 3)));
+            chip.add(new JLabel(ingredient));
+            JButton remove = new JButton("×");
+            remove.setFocusable(false);
+            remove.setToolTipText("Remove " + ingredient);
+            remove.addActionListener(event -> removeExcludedIngredient(ingredient));
+            chip.add(remove);
+            selectedIngredientsPanel.add(chip);
+        });
+        selectedIngredientsPanel.revalidate();
+        selectedIngredientsPanel.repaint();
+    }
+
+    private static String countryFlag(String countryCode) {
+        int firstCodePoint = 0x1F1E6 + countryCode.charAt(0) - 'A';
+        int secondCodePoint = 0x1F1E6 + countryCode.charAt(1) - 'A';
+        return new String(Character.toChars(firstCodePoint))
+                + new String(Character.toChars(secondCodePoint));
     }
 }
