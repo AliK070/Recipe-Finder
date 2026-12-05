@@ -4,30 +4,42 @@ package com.recipefinder.ui;
 import com.recipefinder.entities.UserId;
 import com.recipefinder.frameworks_drivers.api.themealdb.TheMealDBRecipeGateway;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonAccountRepository;
+import com.recipefinder.frameworks_drivers.persistence.json.JsonFavoriteRepository;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonPreferencesRepository;
 import com.recipefinder.frameworks_drivers.session.InMemorySessionManager;
 
 import com.recipefinder.interface_adapters.controllers.CreateAccountController;
 import com.recipefinder.interface_adapters.controllers.GetRecipeDetailsController;
+import com.recipefinder.interface_adapters.controllers.LoadFavoritesController;
 import com.recipefinder.interface_adapters.controllers.LoadPreferencesController;
 import com.recipefinder.interface_adapters.controllers.LoginController;
 import com.recipefinder.interface_adapters.controllers.LogoutController;
+import com.recipefinder.interface_adapters.controllers.RemoveFavoriteController;
+import com.recipefinder.interface_adapters.controllers.SaveFavoriteController;
 import com.recipefinder.interface_adapters.controllers.SearchRecipesController;
 import com.recipefinder.interface_adapters.controllers.UpdatePreferencesController;
 
 import com.recipefinder.interface_adapters.presenters.CreateAccountPresenter;
 import com.recipefinder.interface_adapters.presenters.GetRecipeDetailsPresenter;
+import com.recipefinder.interface_adapters.presenters.LoadFavoritesPresenter;
 import com.recipefinder.interface_adapters.presenters.LoadPreferencesPresenter;
 import com.recipefinder.interface_adapters.presenters.LoginPresenter;
 import com.recipefinder.interface_adapters.presenters.LogoutPresenter;
+import com.recipefinder.interface_adapters.presenters.RemoveFavoritePresenter;
+import com.recipefinder.interface_adapters.presenters.SaveFavoritePresenter;
 import com.recipefinder.interface_adapters.presenters.SearchRecipesPresenter;
 import com.recipefinder.interface_adapters.presenters.UpdatePreferencesPresenter;
 
 import com.recipefinder.interface_adapters.viewmodels.RecipeDetailsViewModel;
+import com.recipefinder.interface_adapters.viewmodels.FavoriteActionViewModel;
+import com.recipefinder.interface_adapters.viewmodels.FavoritesViewModel;
 import com.recipefinder.interface_adapters.viewmodels.SearchViewModel;
 
 import com.recipefinder.interfaces.AccountRepository;
+import com.recipefinder.interfaces.FavoriteRepository;
 import com.recipefinder.interfaces.PreferencesRepository;
+import com.recipefinder.interfaces.RecipeGateway;
+import com.recipefinder.interfaces.SavedRecipeLookup;
 import com.recipefinder.interfaces.SessionManager;
 
 import com.recipefinder.ui.views.LoginView;
@@ -39,6 +51,9 @@ import com.recipefinder.ui.windows.MainWindow;
 import com.recipefinder.usecases.account.createaccount.CreateAccountInteractor;
 import com.recipefinder.usecases.account.login.LoginInteractor;
 import com.recipefinder.usecases.account.logout.LogoutInteractor;
+import com.recipefinder.usecases.favorites.loadfavorites.LoadFavoritesInteractor;
+import com.recipefinder.usecases.favorites.removefavorite.RemoveFavoriteInteractor;
+import com.recipefinder.usecases.favorites.savefavorite.SaveFavoriteInteractor;
 import com.recipefinder.usecases.preferences.loadpreferences.LoadPreferencesInteractor;
 import com.recipefinder.usecases.preferences.updatepreferences.UpdatePreferencesInteractor;
 import com.recipefinder.usecases.search.getrecipedetails.GetRecipeDetailsInteractor;
@@ -48,12 +63,19 @@ import java.nio.file.Path;
 import javax.swing.SwingUtilities;
 
 /**
- * Builds and connects the account, preferences, recipe search,
- * recipe details, and Swing application components.
+ * Builds and connects account, preferences, Favorites, recipe search, and Swing components.
  */
 public final class AppBuilder {
 
     private static final Path ACCOUNTS_FILE = Path.of("data", "accounts.json");
+    private static final Path FAVORITES_FILE = Path.of("data", "favorites.json");
+
+    /** Shared by login, logout, Favorites, and later session-aware screens. */
+    private final SessionManager sessionManager = new InMemorySessionManager();
+    private final JsonFavoriteRepository favoriteRepository;
+
+    private final FavoritesViewModel favoritesViewModel = new FavoritesViewModel();
+    private final FavoriteActionViewModel favoriteActionViewModel = new FavoriteActionViewModel();
 
     // Account and preferences presenters
     private final CreateAccountPresenter createAccountPresenter =
@@ -79,6 +101,10 @@ public final class AppBuilder {
     private final RecipeDetailsViewModel detailsViewModel;
     private final SearchRecipesController searchController;
     private final GetRecipeDetailsController detailsController;
+    private final LoadFavoritesController loadFavoritesController;
+    private final SaveFavoriteController saveFavoriteController;
+    private final RemoveFavoriteController removeFavoriteController;
+    private final RecipeGateway recipeGateway;
 
     // Application windows
     private LoginWindow loginWindow;
@@ -92,17 +118,41 @@ public final class AppBuilder {
         public final RecipeDetailsViewModel detailsViewModel;
         public final SearchRecipesController searchController;
         public final GetRecipeDetailsController detailsController;
+        public final LoadFavoritesController loadFavoritesController;
+        public final SaveFavoriteController saveFavoriteController;
+        public final RemoveFavoriteController removeFavoriteController;
+        public final FavoritesViewModel favoritesViewModel;
+        public final FavoriteActionViewModel favoriteActionViewModel;
+        public final RecipeGateway recipeGateway;
+        public final SessionManager sessionManager;
+        public final SavedRecipeLookup savedRecipeLookup;
 
         private AppComponents(
                 SearchViewModel searchViewModel,
                 RecipeDetailsViewModel detailsViewModel,
                 SearchRecipesController searchController,
-                GetRecipeDetailsController detailsController) {
+                GetRecipeDetailsController detailsController,
+                LoadFavoritesController loadFavoritesController,
+                SaveFavoriteController saveFavoriteController,
+                RemoveFavoriteController removeFavoriteController,
+                FavoritesViewModel favoritesViewModel,
+                FavoriteActionViewModel favoriteActionViewModel,
+                RecipeGateway recipeGateway,
+                SessionManager sessionManager,
+                SavedRecipeLookup savedRecipeLookup) {
 
             this.searchViewModel = searchViewModel;
             this.detailsViewModel = detailsViewModel;
             this.searchController = searchController;
             this.detailsController = detailsController;
+            this.loadFavoritesController = loadFavoritesController;
+            this.saveFavoriteController = saveFavoriteController;
+            this.removeFavoriteController = removeFavoriteController;
+            this.favoritesViewModel = favoritesViewModel;
+            this.favoriteActionViewModel = favoriteActionViewModel;
+            this.recipeGateway = recipeGateway;
+            this.sessionManager = sessionManager;
+            this.savedRecipeLookup = savedRecipeLookup;
         }
     }
 
@@ -114,9 +164,6 @@ public final class AppBuilder {
 
         PreferencesRepository preferencesRepository =
                 new JsonPreferencesRepository(ACCOUNTS_FILE);
-
-        SessionManager sessionManager =
-                new InMemorySessionManager();
 
         createAccountController = new CreateAccountController(
                 new CreateAccountInteractor(
@@ -146,8 +193,19 @@ public final class AppBuilder {
                         updatePreferencesPresenter));
 
         // Recipe search and details dependencies
-        TheMealDBRecipeGateway gateway =
+        recipeGateway =
                 new TheMealDBRecipeGateway();
+
+        favoriteRepository = new JsonFavoriteRepository(FAVORITES_FILE);
+        LoadFavoritesPresenter loadFavoritesPresenter = new LoadFavoritesPresenter(favoritesViewModel);
+        SaveFavoritePresenter saveFavoritePresenter = new SaveFavoritePresenter(favoriteActionViewModel);
+        RemoveFavoritePresenter removeFavoritePresenter = new RemoveFavoritePresenter(favoriteActionViewModel);
+        loadFavoritesController = new LoadFavoritesController(
+                new LoadFavoritesInteractor(favoriteRepository, loadFavoritesPresenter));
+        saveFavoriteController = new SaveFavoriteController(
+                new SaveFavoriteInteractor(favoriteRepository, saveFavoritePresenter));
+        removeFavoriteController = new RemoveFavoriteController(
+                new RemoveFavoriteInteractor(favoriteRepository, removeFavoritePresenter));
 
         searchViewModel = new SearchViewModel();
         detailsViewModel = new RecipeDetailsViewModel();
@@ -157,7 +215,7 @@ public final class AppBuilder {
 
         SearchRecipesInteractor searchInteractor =
                 new SearchRecipesInteractor(
-                        gateway,
+                        recipeGateway,
                         searchPresenter);
 
         searchController = new SearchRecipesController(
@@ -169,7 +227,7 @@ public final class AppBuilder {
 
         GetRecipeDetailsInteractor detailsInteractor =
                 new GetRecipeDetailsInteractor(
-                        gateway,
+                        recipeGateway,
                         detailsPresenter);
 
         detailsController = new GetRecipeDetailsController(
@@ -185,7 +243,25 @@ public final class AppBuilder {
                 searchViewModel,
                 detailsViewModel,
                 searchController,
-                detailsController);
+                detailsController,
+                loadFavoritesController,
+                saveFavoriteController,
+                removeFavoriteController,
+                favoritesViewModel,
+                favoriteActionViewModel,
+                recipeGateway,
+                sessionManager,
+                favoriteRepository);
+    }
+
+    /** Gives session-aware features the same lookup used by Favorites and weekly scheduling. */
+    public SavedRecipeLookup getSavedRecipeLookup() {
+        return favoriteRepository;
+    }
+
+    /** Returns the same session manager used by account login and logout. */
+    public SessionManager getSessionManager() {
+        return sessionManager;
     }
 
     /**
@@ -234,6 +310,7 @@ public final class AppBuilder {
                 updatePreferencesPresenter);
 
         mainWindow = new MainWindow(
+                getRecipeComponents(),
                 preferencesView,
                 logoutController,
                 logoutPresenter,

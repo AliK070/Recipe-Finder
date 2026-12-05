@@ -7,6 +7,7 @@ import com.recipefinder.interface_adapters.viewmodels.LogoutViewModel;
 
 import com.recipefinder.ui.AppBuilder;
 import com.recipefinder.ui.navigation.ViewNavigator;
+import com.recipefinder.ui.views.FavoritesView;
 import com.recipefinder.ui.views.PreferencesView;
 import com.recipefinder.ui.views.RecipeDetailsView;
 import com.recipefinder.ui.views.SearchView;
@@ -30,23 +31,28 @@ import java.util.Objects;
 public final class MainWindow extends JFrame {
 
     public static final String SEARCH_VIEW = "search";
+    public static final String FAVORITES_VIEW = "favorites";
     public static final String DETAILS_VIEW = "details";
     public static final String PREFERENCES_VIEW = "preferences";
 
     private final LogoutController logoutController;
     private final LogoutPresenter logoutPresenter;
     private final Runnable onLogout;
+    private final AppBuilder.AppComponents components;
 
     private final CardLayout layout = new CardLayout();
     private final JPanel container = new JPanel(layout);
 
     public MainWindow(
+            AppBuilder.AppComponents components,
             PreferencesView preferencesView,
             LogoutController logoutController,
             LogoutPresenter logoutPresenter,
             Runnable onLogout) {
 
         super("Recipe Finder");
+
+        this.components = Objects.requireNonNull(components, "components");
 
         this.logoutController =
                 Objects.requireNonNull(logoutController, "logoutController");
@@ -61,10 +67,6 @@ public final class MainWindow extends JFrame {
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setLayout(new BorderLayout(8, 8));
-
-        // Build recipe components.
-        AppBuilder.AppComponents components =
-                new AppBuilder().getRecipeComponents();
 
         ViewNavigator navigator =
                 new ViewNavigator(container, layout);
@@ -82,12 +84,27 @@ public final class MainWindow extends JFrame {
                 components.searchController,
                 components.searchViewModel,
                 recipe -> {
+                    detailsView.setOnBack(() -> navigator.show(SEARCH_VIEW));
+                    navigator.show(DETAILS_VIEW);
+                    detailsView.load(recipe.getKey());
+                });
+
+        FavoritesView favoritesView = new FavoritesView(
+                components.sessionManager,
+                components.loadFavoritesController,
+                components.favoritesViewModel,
+                components.removeFavoriteController,
+                components.favoriteActionViewModel,
+                components.recipeGateway,
+                recipe -> {
+                    detailsView.setOnBack(() -> navigator.show(FAVORITES_VIEW));
                     navigator.show(DETAILS_VIEW);
                     detailsView.load(recipe.getKey());
                 });
 
         // Add views to CardLayout.
         container.add(searchView, SEARCH_VIEW);
+        container.add(favoritesView, FAVORITES_VIEW);
         container.add(detailsView, DETAILS_VIEW);
         container.add(preferencesView, PREFERENCES_VIEW);
 
@@ -97,6 +114,12 @@ public final class MainWindow extends JFrame {
         JButton searchButton = new JButton("Recipes");
         searchButton.addActionListener(
                 event -> navigator.show(SEARCH_VIEW));
+
+        JButton favoritesButton = new JButton("Saved");
+        favoritesButton.addActionListener(event -> {
+            favoritesView.refresh();
+            navigator.show(FAVORITES_VIEW);
+        });
 
         JButton preferencesButton = new JButton("Preferences");
         preferencesButton.addActionListener(
@@ -109,6 +132,7 @@ public final class MainWindow extends JFrame {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
         actions.add(searchButton);
+        actions.add(favoritesButton);
         actions.add(preferencesButton);
         actions.add(logoutButton);
 
@@ -150,5 +174,15 @@ public final class MainWindow extends JFrame {
             dispose();
             onLogout.run();
         }
+    }
+
+    /** Exposes the same session manager used by login and logout to session-aware screens. */
+    public com.recipefinder.interfaces.SessionManager getSessionManager() {
+        return components.sessionManager;
+    }
+
+    /** Returns the lookup backed by the same Favorites repository used by the Saved screen. */
+    public com.recipefinder.interfaces.SavedRecipeLookup getSavedRecipeLookup() {
+        return components.savedRecipeLookup;
     }
 }
