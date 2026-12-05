@@ -11,10 +11,9 @@ import com.recipefinder.interface_adapters.viewmodels.FavoritesViewModel;
 import com.recipefinder.interfaces.RecipeGateway;
 import com.recipefinder.interfaces.SessionManager;
 import com.recipefinder.ui.components.RecipeCardPanel;
+import com.recipefinder.ui.UiTheme;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -81,9 +80,14 @@ public final class FavoritesView extends JPanel {
         this.recipeGateway = Objects.requireNonNull(recipeGateway, "recipeGateway");
         this.onOpenDetails = onOpenDetails;
 
+        UiTheme.stylePage(this);
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+        UiTheme.styleInput(searchField);
+        categoryFilter.setBackground(UiTheme.SURFACE);
+        cuisineFilter.setBackground(UiTheme.SURFACE);
+        sortOrder.setBackground(UiTheme.SURFACE);
         JLabel title = new JLabel("Saved recipes");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        UiTheme.styleHeading(title);
 
         JPanel searchRow = new JPanel(new BorderLayout(6, 4));
         searchRow.add(new JLabel("Search saved recipes"), BorderLayout.NORTH);
@@ -105,11 +109,12 @@ public final class FavoritesView extends JPanel {
         add(top, BorderLayout.NORTH);
 
         recipeList.setLayout(new BoxLayout(recipeList, BoxLayout.Y_AXIS));
+        recipeList.setOpaque(false);
         JScrollPane scrollPane = new JScrollPane(recipeList);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         add(scrollPane, BorderLayout.CENTER);
-        statusLabel.setForeground(new Color(95, 110, 120));
+        statusLabel.setForeground(UiTheme.MUTED);
         add(statusLabel, BorderLayout.SOUTH);
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
@@ -235,7 +240,7 @@ public final class FavoritesView extends JPanel {
     private void renderFilteredRecipes() {
         if (loadFailed) return;
         recipeList.removeAll();
-        statusLabel.setForeground(new Color(95, 110, 120));
+        statusLabel.setForeground(UiTheme.MUTED);
         if (allRecipes.isEmpty()) {
             statusLabel.setText("You have no saved recipes yet. Save a recipe from Recipes to see it here.");
             updateRecipeList();
@@ -308,7 +313,7 @@ public final class FavoritesView extends JPanel {
         recipeList.removeAll();
         recipeList.revalidate();
         recipeList.repaint();
-        statusLabel.setForeground(new Color(170, 78, 55));
+        statusLabel.setForeground(UiTheme.ERROR);
         statusLabel.setText(message == null || message.isBlank()
                 ? "Could not load Favorites. Please try again." : message);
     }

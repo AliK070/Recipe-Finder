@@ -1,5 +1,6 @@
 package com.recipefinder.ui.components;
 
+import com.recipefinder.ui.UiTheme;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -50,6 +51,11 @@ public final class DateSelectorPanel extends JPanel {
 
         setLayout(new BorderLayout(16, 0));
         setOpaque(false);
+        UiTheme.styleSecondaryButton(previousButton);
+        UiTheme.styleSecondaryButton(nextButton);
+        UiTheme.styleSecondaryButton(reloadButton);
+        weekLabel.setForeground(UiTheme.INK);
+        weekLabel.setFont(weekLabel.getFont().deriveFont(java.awt.Font.BOLD, 14f));
 
         JPanel rightButtons =
                 new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));

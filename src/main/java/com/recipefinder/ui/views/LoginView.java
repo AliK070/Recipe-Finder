@@ -4,14 +4,17 @@ import com.recipefinder.entities.UserId;
 import com.recipefinder.interface_adapters.controllers.LoginController;
 import com.recipefinder.interface_adapters.presenters.LoginPresenter;
 import com.recipefinder.interface_adapters.viewmodels.LoginViewModel;
+import com.recipefinder.ui.UiTheme;
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.GridLayout;
+import java.awt.Font;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
@@ -22,9 +25,12 @@ public final class LoginView extends JPanel {
     private final LoginController controller;
     private final LoginPresenter presenter;
     private final Consumer<UserId> onLoginSuccess;
-    private final JTextField usernameField = new JTextField(20);
-    private final JPasswordField passwordField = new JPasswordField(20);
+    private final JTextField usernameField = new JTextField();
+    private final JPasswordField passwordField = new JPasswordField();
+    private final char passwordEchoChar = passwordField.getEchoChar();
+    private final JCheckBox showPassword = new JCheckBox("Show password");
     private final JLabel messageLabel = new JLabel(" ");
+    private final JButton loginButton = new JButton("Log in");
 
     public LoginView(LoginController controller, LoginPresenter presenter) {
         this(controller, presenter, userId -> { });
@@ -38,31 +44,59 @@ public final class LoginView extends JPanel {
         this.presenter = Objects.requireNonNull(presenter, "presenter");
         this.onLoginSuccess = Objects.requireNonNull(onLoginSuccess, "onLoginSuccess");
 
-        setLayout(new BorderLayout(12, 12));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout());
+        setBackground(UiTheme.SURFACE);
+        setBorder(BorderFactory.createEmptyBorder(24, 34, 24, 34));
 
-        JLabel titleLabel = new JLabel("Log in");
-        add(titleLabel, BorderLayout.NORTH);
+        JPanel form = new JPanel();
+        form.setOpaque(false);
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("Welcome back");
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 24f));
+        title.setForeground(UiTheme.INK);
+        JLabel subtitle = new JLabel("Sign in and find something delicious.");
+        subtitle.setForeground(UiTheme.MUTED);
+        form.add(title);
+        form.add(Box.createVerticalStrut(5));
+        form.add(subtitle);
+        form.add(Box.createVerticalStrut(24));
 
-        JPanel fieldsPanel = new JPanel(new GridLayout(0, 2, 8, 8));
-        JLabel usernameLabel = new JLabel("Username:");
+        JLabel usernameLabel = new JLabel("Username");
         usernameLabel.setLabelFor(usernameField);
-        JLabel passwordLabel = new JLabel("Password:");
+        form.add(usernameLabel);
+        form.add(Box.createVerticalStrut(6));
+        UiTheme.styleInput(usernameField);
+        usernameField.setToolTipText("Enter your username");
+        form.add(usernameField);
+        form.add(Box.createVerticalStrut(16));
+
+        JLabel passwordLabel = new JLabel("Password");
         passwordLabel.setLabelFor(passwordField);
-        fieldsPanel.add(usernameLabel);
-        fieldsPanel.add(usernameField);
-        fieldsPanel.add(passwordLabel);
-        fieldsPanel.add(passwordField);
+        form.add(passwordLabel);
+        form.add(Box.createVerticalStrut(6));
+        UiTheme.styleInput(passwordField);
+        passwordField.setToolTipText("Enter your password");
+        form.add(passwordField);
+        form.add(Box.createVerticalStrut(7));
 
-        JButton loginButton = new JButton("Log in");
+        showPassword.setOpaque(false);
+        showPassword.addActionListener(event ->
+                passwordField.setEchoChar(showPassword.isSelected() ? (char) 0 : passwordEchoChar));
+        form.add(showPassword);
+        form.add(Box.createVerticalStrut(16));
+
+        UiTheme.stylePrimaryButton(loginButton);
         loginButton.addActionListener(event -> submitLogin());
+        loginButton.setAlignmentX(LEFT_ALIGNMENT);
+        form.add(loginButton);
+        form.add(Box.createVerticalStrut(12));
 
-        JPanel formPanel = new JPanel(new BorderLayout(8, 8));
-        formPanel.add(fieldsPanel, BorderLayout.CENTER);
-        formPanel.add(loginButton, BorderLayout.SOUTH);
-        add(formPanel, BorderLayout.CENTER);
+        messageLabel.setForeground(UiTheme.MUTED);
+        form.add(messageLabel);
+        add(form, BorderLayout.CENTER);
 
-        add(messageLabel, BorderLayout.SOUTH);
+        usernameField.addActionListener(event -> passwordField.requestFocusInWindow());
+        passwordField.addActionListener(event -> submitLogin());
     }
 
     private void submitLogin() {
@@ -72,10 +106,12 @@ public final class LoginView extends JPanel {
 
         controller.login(usernameField.getText(), password);
         passwordField.setText("");
+        showPassword.setSelected(false);
+        passwordField.setEchoChar(passwordEchoChar);
 
         LoginViewModel viewModel = presenter.getViewModel();
         messageLabel.setText(viewModel.message().isBlank() ? " " : viewModel.message());
-        messageLabel.setForeground(viewModel.success() ? new Color(0, 110, 40) : Color.RED);
+        messageLabel.setForeground(viewModel.success() ? UiTheme.SUCCESS : UiTheme.ERROR);
         if (viewModel.success() && viewModel.userId() != null) {
             onLoginSuccess.accept(viewModel.userId());
         }

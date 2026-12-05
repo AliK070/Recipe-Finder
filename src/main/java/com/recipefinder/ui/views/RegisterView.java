@@ -3,13 +3,15 @@ package com.recipefinder.ui.views;
 import com.recipefinder.interface_adapters.controllers.CreateAccountController;
 import com.recipefinder.interface_adapters.presenters.CreateAccountPresenter;
 import com.recipefinder.interface_adapters.viewmodels.RegisterViewModel;
+import com.recipefinder.ui.UiTheme;
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.GridLayout;
+import java.awt.Font;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -20,40 +22,61 @@ import javax.swing.JTextField;
 public final class RegisterView extends JPanel {
     private final CreateAccountController controller;
     private final CreateAccountPresenter presenter;
-    private final JTextField usernameField = new JTextField(20);
-    private final JPasswordField passwordField = new JPasswordField(20);
+    private final JTextField usernameField = new JTextField();
+    private final JPasswordField passwordField = new JPasswordField();
     private final JLabel messageLabel = new JLabel(" ");
+    private final JButton createAccountButton = new JButton("Create account");
     private Consumer<String> onAccountCreated = message -> { };
 
     public RegisterView(CreateAccountController controller, CreateAccountPresenter presenter) {
         this.controller = Objects.requireNonNull(controller, "controller");
         this.presenter = Objects.requireNonNull(presenter, "presenter");
 
-        setLayout(new BorderLayout(12, 12));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout());
+        setBackground(UiTheme.SURFACE);
+        setBorder(BorderFactory.createEmptyBorder(24, 34, 24, 34));
 
-        JLabel titleLabel = new JLabel("Create an account");
-        add(titleLabel, BorderLayout.NORTH);
+        JPanel form = new JPanel();
+        form.setOpaque(false);
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        JLabel titleLabel = new JLabel("Create your account");
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 24f));
+        titleLabel.setForeground(UiTheme.INK);
+        JLabel subtitle = new JLabel("Save favorites and plan a week of meals.");
+        subtitle.setForeground(UiTheme.MUTED);
+        form.add(titleLabel);
+        form.add(Box.createVerticalStrut(5));
+        form.add(subtitle);
+        form.add(Box.createVerticalStrut(24));
 
-        JPanel fieldsPanel = new JPanel(new GridLayout(0, 2, 8, 8));
-        JLabel usernameLabel = new JLabel("Username:");
+        JLabel usernameLabel = new JLabel("Username");
         usernameLabel.setLabelFor(usernameField);
-        JLabel passwordLabel = new JLabel("Password:");
+        form.add(usernameLabel);
+        form.add(Box.createVerticalStrut(6));
+        UiTheme.styleInput(usernameField);
+        usernameField.setToolTipText("Choose a username");
+        form.add(usernameField);
+        form.add(Box.createVerticalStrut(16));
+
+        JLabel passwordLabel = new JLabel("Password");
         passwordLabel.setLabelFor(passwordField);
-        fieldsPanel.add(usernameLabel);
-        fieldsPanel.add(usernameField);
-        fieldsPanel.add(passwordLabel);
-        fieldsPanel.add(passwordField);
+        form.add(passwordLabel);
+        form.add(Box.createVerticalStrut(6));
+        UiTheme.styleInput(passwordField);
+        passwordField.setToolTipText("Choose a password");
+        form.add(passwordField);
+        form.add(Box.createVerticalStrut(18));
 
-        JButton createAccountButton = new JButton("Create account");
+        UiTheme.stylePrimaryButton(createAccountButton);
         createAccountButton.addActionListener(event -> submitRegistration());
-
-        JPanel formPanel = new JPanel(new BorderLayout(8, 8));
-        formPanel.add(fieldsPanel, BorderLayout.CENTER);
-        formPanel.add(createAccountButton, BorderLayout.SOUTH);
-        add(formPanel, BorderLayout.CENTER);
-
-        add(messageLabel, BorderLayout.SOUTH);
+        createAccountButton.setAlignmentX(LEFT_ALIGNMENT);
+        form.add(createAccountButton);
+        form.add(Box.createVerticalStrut(12));
+        messageLabel.setForeground(UiTheme.MUTED);
+        form.add(messageLabel);
+        add(form, BorderLayout.CENTER);
+        usernameField.addActionListener(event -> passwordField.requestFocusInWindow());
+        passwordField.addActionListener(event -> submitRegistration());
     }
 
     public void setOnAccountCreated(Consumer<String> onAccountCreated) {
@@ -69,7 +92,7 @@ public final class RegisterView extends JPanel {
 
         RegisterViewModel viewModel = presenter.getViewModel();
         messageLabel.setText(viewModel.message().isBlank() ? " " : viewModel.message());
-        messageLabel.setForeground(viewModel.success() ? new Color(0, 110, 40) : Color.RED);
+        messageLabel.setForeground(viewModel.success() ? UiTheme.SUCCESS : UiTheme.ERROR);
         if (viewModel.success()) {
             passwordField.setText("");
             onAccountCreated.accept(viewModel.message());

@@ -6,6 +6,7 @@ import com.recipefinder.frameworks_drivers.api.themealdb.TheMealDBRecipeGateway;
 import com.recipefinder.frameworks_drivers.api.themealdb.TheMealDBRecipeCandidateGateway;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonAccountRepository;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonFavoriteRepository;
+import com.recipefinder.frameworks_drivers.persistence.json.JsonMealPlanRepository;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonPreferencesRepository;
 import com.recipefinder.frameworks_drivers.session.InMemorySessionManager;
 
@@ -41,6 +42,7 @@ import com.recipefinder.interface_adapters.viewmodels.SearchViewModel;
 
 import com.recipefinder.interfaces.AccountRepository;
 import com.recipefinder.interfaces.FavoriteRepository;
+import com.recipefinder.interfaces.MealPlanRepository;
 import com.recipefinder.interfaces.PreferencesRepository;
 import com.recipefinder.interfaces.RecipeGateway;
 import com.recipefinder.interfaces.RecipeCandidateGateway;
@@ -77,13 +79,16 @@ public final class AppBuilder {
 
     private static final Path ACCOUNTS_FILE = Path.of("data", "accounts.json");
     private static final Path FAVORITES_FILE = Path.of("data", "favorites.json");
+    private static final Path MEAL_PLANS_FILE = Path.of("data", "meal-plans.json");
 
     /** Shared by login, logout, Favorites, and later session-aware screens. */
     private final SessionManager sessionManager = new InMemorySessionManager();
     private final JsonFavoriteRepository favoriteRepository;
+    private final MealPlanRepository mealPlanRepository;
 
     private final FavoritesViewModel favoritesViewModel = new FavoritesViewModel();
     private final FavoritesViewModel forYouFavoritesViewModel = new FavoritesViewModel();
+    private final FavoritesViewModel weeklyFavoritesViewModel = new FavoritesViewModel();
     private final FavoriteActionViewModel favoriteActionViewModel = new FavoriteActionViewModel();
     private final ForYouViewModel forYouViewModel = new ForYouViewModel();
 
@@ -113,6 +118,7 @@ public final class AppBuilder {
     private final GetRecipeDetailsController detailsController;
     private final LoadFavoritesController loadFavoritesController;
     private final LoadFavoritesController forYouLoadFavoritesController;
+    private final LoadFavoritesController weeklyLoadFavoritesController;
     private final SaveFavoriteController saveFavoriteController;
     private final RemoveFavoriteController removeFavoriteController;
     private final GetForYouController getForYouController;
@@ -132,16 +138,19 @@ public final class AppBuilder {
         public final GetRecipeDetailsController detailsController;
         public final LoadFavoritesController loadFavoritesController;
         public final LoadFavoritesController forYouLoadFavoritesController;
+        public final LoadFavoritesController weeklyLoadFavoritesController;
         public final SaveFavoriteController saveFavoriteController;
         public final RemoveFavoriteController removeFavoriteController;
         public final FavoritesViewModel favoritesViewModel;
         public final FavoritesViewModel forYouFavoritesViewModel;
+        public final FavoritesViewModel weeklyFavoritesViewModel;
         public final FavoriteActionViewModel favoriteActionViewModel;
         public final ForYouViewModel forYouViewModel;
         public final GetForYouController getForYouController;
         public final RecipeGateway recipeGateway;
         public final SessionManager sessionManager;
         public final SavedRecipeLookup savedRecipeLookup;
+        public final MealPlanRepository mealPlanRepository;
 
         private AppComponents(
                 SearchViewModel searchViewModel,
@@ -150,16 +159,19 @@ public final class AppBuilder {
                 GetRecipeDetailsController detailsController,
                 LoadFavoritesController loadFavoritesController,
                 LoadFavoritesController forYouLoadFavoritesController,
+                LoadFavoritesController weeklyLoadFavoritesController,
                 SaveFavoriteController saveFavoriteController,
                 RemoveFavoriteController removeFavoriteController,
                 FavoritesViewModel favoritesViewModel,
                 FavoritesViewModel forYouFavoritesViewModel,
+                FavoritesViewModel weeklyFavoritesViewModel,
                 FavoriteActionViewModel favoriteActionViewModel,
                 ForYouViewModel forYouViewModel,
                 GetForYouController getForYouController,
                 RecipeGateway recipeGateway,
                 SessionManager sessionManager,
-                SavedRecipeLookup savedRecipeLookup) {
+                SavedRecipeLookup savedRecipeLookup,
+                MealPlanRepository mealPlanRepository) {
 
             this.searchViewModel = searchViewModel;
             this.detailsViewModel = detailsViewModel;
@@ -167,16 +179,19 @@ public final class AppBuilder {
             this.detailsController = detailsController;
             this.loadFavoritesController = loadFavoritesController;
             this.forYouLoadFavoritesController = forYouLoadFavoritesController;
+            this.weeklyLoadFavoritesController = weeklyLoadFavoritesController;
             this.saveFavoriteController = saveFavoriteController;
             this.removeFavoriteController = removeFavoriteController;
             this.favoritesViewModel = favoritesViewModel;
             this.forYouFavoritesViewModel = forYouFavoritesViewModel;
+            this.weeklyFavoritesViewModel = weeklyFavoritesViewModel;
             this.favoriteActionViewModel = favoriteActionViewModel;
             this.forYouViewModel = forYouViewModel;
             this.getForYouController = getForYouController;
             this.recipeGateway = recipeGateway;
             this.sessionManager = sessionManager;
             this.savedRecipeLookup = savedRecipeLookup;
+            this.mealPlanRepository = mealPlanRepository;
         }
     }
 
@@ -221,6 +236,7 @@ public final class AppBuilder {
                 new TheMealDBRecipeGateway();
 
         favoriteRepository = new JsonFavoriteRepository(FAVORITES_FILE);
+        mealPlanRepository = new JsonMealPlanRepository(MEAL_PLANS_FILE);
         LoadFavoritesPresenter loadFavoritesPresenter = new LoadFavoritesPresenter(favoritesViewModel);
         SaveFavoritePresenter saveFavoritePresenter = new SaveFavoritePresenter(favoriteActionViewModel);
         RemoveFavoritePresenter removeFavoritePresenter = new RemoveFavoritePresenter(favoriteActionViewModel);
@@ -230,6 +246,10 @@ public final class AppBuilder {
                 new LoadFavoritesPresenter(forYouFavoritesViewModel);
         forYouLoadFavoritesController = new LoadFavoritesController(
                 new LoadFavoritesInteractor(favoriteRepository, forYouLoadFavoritesPresenter));
+        LoadFavoritesPresenter weeklyLoadFavoritesPresenter =
+                new LoadFavoritesPresenter(weeklyFavoritesViewModel);
+        weeklyLoadFavoritesController = new LoadFavoritesController(
+                new LoadFavoritesInteractor(favoriteRepository, weeklyLoadFavoritesPresenter));
         saveFavoriteController = new SaveFavoriteController(
                 new SaveFavoriteInteractor(favoriteRepository, saveFavoritePresenter));
         removeFavoriteController = new RemoveFavoriteController(
@@ -283,16 +303,19 @@ public final class AppBuilder {
                 detailsController,
                 loadFavoritesController,
                 forYouLoadFavoritesController,
+                weeklyLoadFavoritesController,
                 saveFavoriteController,
                 removeFavoriteController,
                 favoritesViewModel,
                 forYouFavoritesViewModel,
+                weeklyFavoritesViewModel,
                 favoriteActionViewModel,
                 forYouViewModel,
                 getForYouController,
                 recipeGateway,
                 sessionManager,
-                favoriteRepository);
+                favoriteRepository,
+                mealPlanRepository);
     }
 
     /** Gives session-aware features the same lookup used by Favorites and weekly scheduling. */
@@ -310,6 +333,7 @@ public final class AppBuilder {
      * on Swing's event thread.
      */
     public void start() {
+        UiTheme.install();
         SwingUtilities.invokeLater(this::showLoginWindow);
     }
 

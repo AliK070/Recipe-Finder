@@ -2,6 +2,7 @@ package com.recipefinder.ui.components;
 
 import com.recipefinder.entities.RecipeKey;
 import com.recipefinder.frameworks_drivers.images.RecipeDisplayLoader;
+import com.recipefinder.ui.UiTheme;
 import com.recipefinder.usecases.mealplan.common.PlannedDinnerData;
 
 import javax.swing.BorderFactory;
@@ -29,11 +30,11 @@ public final class MealSlotPanel extends JPanel {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private static final Color ACCENT = new Color(32, 116, 104);
-    private static final Color NORMAL_BORDER = new Color(220, 225, 230);
+    private static final Color ACCENT = UiTheme.ACCENT;
+    private static final Color NORMAL_BORDER = UiTheme.BORDER;
 
     private static final Color SELECTED_BACKGROUND =
-            new Color(234, 246, 242);
+            new Color(235, 246, 240);
 
     private static final DateTimeFormatter DAY_FORMAT =
             DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH);
@@ -60,6 +61,7 @@ public final class MealSlotPanel extends JPanel {
 
         setLayout(new BorderLayout(0, 16));
         setPreferredSize(new Dimension(130, 300));
+        setBackground(UiTheme.SURFACE);
 
         dayLabel.setFont(
                 dayLabel.getFont().deriveFont(Font.BOLD, 15f));
@@ -88,6 +90,7 @@ public final class MealSlotPanel extends JPanel {
         add(heading, BorderLayout.NORTH);
         add(content, BorderLayout.CENTER);
         add(selectButton, BorderLayout.SOUTH);
+        UiTheme.styleSecondaryButton(selectButton);
 
         selectButton.addActionListener(event -> {
             if (date != null) {
@@ -145,6 +148,11 @@ public final class MealSlotPanel extends JPanel {
 
         selectButton.setText(
                 selected ? "Selected" : "Select day");
+        if (selected) {
+            UiTheme.stylePrimaryButton(selectButton);
+        } else {
+            UiTheme.styleSecondaryButton(selectButton);
+        }
 
         selectButton.setEnabled(loaded && !busy);
     }
