@@ -1,0 +1,23 @@
+[ {
+  "userId" : {
+    "value" : "f10ca197-e98e-4ac3-a64a-c63ff121fe1e"
+  },
+  "username" : "Ali",
+  "password" : "12345678",
+  "foodPreferences" : {
+    "dietaryType" : "NONE",
+    "excludedAllergens" : [ "MILK" ],
+    "excludedIngredients" : [ {
+      "name" : "beef",
+      "measurement" : ""
+    }, {
+      "name" : "pork",
+      "measurement" : ""
+    }, {
+      "name" : "chicken",
+      "measurement" : ""
+    } ],
+    "preferredCuisines" : [ ],
+    "preferredCategories" : [ ]
+  }
+} ]
