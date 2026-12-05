@@ -5,6 +5,7 @@ import com.recipefinder.entities.Recipe;
 import com.recipefinder.entities.RecipeKey;
 import com.recipefinder.interface_adapters.controllers.GetRecipeDetailsController;
 import com.recipefinder.interface_adapters.viewmodels.RecipeDetailsViewModel;
+import com.recipefinder.ui.UiTheme;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -17,11 +18,15 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
+import javax.swing.UIManager;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Image;
+import java.awt.Insets;
 import java.net.URI;
 
 public final class RecipeDetailsView extends JPanel {
@@ -46,6 +51,7 @@ public final class RecipeDetailsView extends JPanel {
         this.viewModel = viewModel;
         this.onBack = onBack;
 
+        UiTheme.stylePage(this);
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         add(buildTop(), BorderLayout.NORTH);
         add(buildContent(), BorderLayout.CENTER);
@@ -79,58 +85,91 @@ public final class RecipeDetailsView extends JPanel {
     private JPanel buildTop() {
         JPanel top = new JPanel(new BorderLayout(10, 4));
         top.setOpaque(false);
-        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 20f));
-        metaLabel.setForeground(new Color(95, 110, 120));
-        top.add(titleLabel, BorderLayout.NORTH);
-        top.add(metaLabel, BorderLayout.CENTER);
-        statusLabel.setForeground(new Color(170, 78, 55));
-        top.add(statusLabel, BorderLayout.SOUTH);
+
+        JPanel details = new JPanel();
+        details.setOpaque(false);
+        details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+        UiTheme.styleHeading(titleLabel);
+        metaLabel.setForeground(UiTheme.MUTED);
+        statusLabel.setForeground(UiTheme.ERROR);
+        details.add(titleLabel);
+        details.add(Box.createVerticalStrut(4));
+        details.add(metaLabel);
+        details.add(Box.createVerticalStrut(4));
+        details.add(statusLabel);
+        top.add(details, BorderLayout.CENTER);
 
         JButton back = new JButton("Back");
-        back.setFocusPainted(false);
+        UiTheme.styleSecondaryButton(back);
         back.addActionListener(event -> { if (onBack != null) onBack.run(); });
-        top.add(back, BorderLayout.EAST);
+
+        imageLabel.setPreferredSize(new Dimension(132, 100));
+        imageLabel.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER, 1, true));
+        imageLabel.setBackground(UiTheme.SURFACE);
+        imageLabel.setForeground(UiTheme.MUTED);
+
+        JPanel actions = new JPanel(new BorderLayout(0, 8));
+        actions.setOpaque(false);
+        actions.add(back, BorderLayout.NORTH);
+        actions.add(imageLabel, BorderLayout.CENTER);
+        top.add(actions, BorderLayout.EAST);
         return top;
     }
 
     private JPanel buildContent() {
-        JPanel content = new JPanel(new BorderLayout(12, 12));
+        JPanel content = new JPanel(new GridBagLayout());
         content.setOpaque(false);
 
-        imageLabel.setPreferredSize(new Dimension(180, 180));
-        imageLabel.setBorder(BorderFactory.createLineBorder(new Color(220, 222, 218)));
-        imageLabel.setForeground(new Color(95, 110, 120));
-        content.add(imageLabel, BorderLayout.WEST);
-
-        JPanel text = new JPanel();
-        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
-        text.setOpaque(false);
-
-        JLabel ingredientsTitle = new JLabel("INGREDIENTS");
+        JPanel ingredientSection = new JPanel(new BorderLayout(0, 8));
+        UiTheme.styleCard(ingredientSection);
+        JLabel ingredientsTitle = new JLabel("Ingredients");
         ingredientsTitle.setFont(ingredientsTitle.getFont().deriveFont(Font.BOLD, 12f));
-        ingredientsTitle.setForeground(new Color(53, 123, 112));
-        ingredientsPanel.setLayout(new BoxLayout(ingredientsPanel, BoxLayout.Y_AXIS));
+        ingredientsTitle.setForeground(UiTheme.ACCENT);
+        ingredientsPanel.setLayout(new GridLayout(0, 2, 10, 4));
         ingredientsPanel.setOpaque(false);
+        JScrollPane ingredientsScroll = new JScrollPane(ingredientsPanel);
+        ingredientsScroll.setBorder(BorderFactory.createEmptyBorder());
+        ingredientsScroll.getViewport().setBackground(UiTheme.SURFACE);
+        ingredientsScroll.getVerticalScrollBar().setUnitIncrement(16);
+        ingredientSection.add(ingredientsTitle, BorderLayout.NORTH);
+        ingredientSection.add(ingredientsScroll, BorderLayout.CENTER);
 
-        JLabel instructionsTitle = new JLabel("INSTRUCTIONS");
+        JPanel instructionsSection = new JPanel(new BorderLayout(0, 8));
+        UiTheme.styleCard(instructionsSection);
+        JLabel instructionsTitle = new JLabel("Instructions");
         instructionsTitle.setFont(instructionsTitle.getFont().deriveFont(Font.BOLD, 12f));
-        instructionsTitle.setForeground(new Color(53, 123, 112));
+        instructionsTitle.setForeground(UiTheme.ACCENT);
         instructions.setEditable(false);
         instructions.setLineWrap(true);
         instructions.setWrapStyleWord(true);
         instructions.setOpaque(false);
+        instructions.setFont(UIManager.getFont("Label.font"));
+        instructions.setBorder(BorderFactory.createEmptyBorder(4, 2, 4, 2));
+        instructions.setMargin(new Insets(0, 0, 0, 0));
+        JScrollPane instructionsScroll = new JScrollPane(instructions);
+        instructionsScroll.setBorder(BorderFactory.createEmptyBorder());
+        instructionsScroll.getViewport().setBackground(UiTheme.SURFACE);
+        instructionsScroll.getVerticalScrollBar().setUnitIncrement(16);
+        instructionsSection.add(instructionsTitle, BorderLayout.NORTH);
+        instructionsSection.add(instructionsScroll, BorderLayout.CENTER);
 
-        text.add(ingredientsTitle);
-        text.add(Box.createVerticalStrut(5));
-        text.add(ingredientsPanel);
-        text.add(Box.createVerticalStrut(12));
-        text.add(instructionsTitle);
-        text.add(Box.createVerticalStrut(5));
-        text.add(instructions);
+        GridBagConstraints ingredientsConstraints = new GridBagConstraints();
+        ingredientsConstraints.gridx = 0;
+        ingredientsConstraints.gridy = 0;
+        ingredientsConstraints.weightx = 0.48;
+        ingredientsConstraints.weighty = 1;
+        ingredientsConstraints.fill = GridBagConstraints.BOTH;
+        ingredientsConstraints.insets = new Insets(0, 0, 0, 8);
+        content.add(ingredientSection, ingredientsConstraints);
 
-        JScrollPane scroll = new JScrollPane(text);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        content.add(scroll, BorderLayout.CENTER);
+        GridBagConstraints instructionsConstraints = new GridBagConstraints();
+        instructionsConstraints.gridx = 1;
+        instructionsConstraints.gridy = 0;
+        instructionsConstraints.weightx = 0.52;
+        instructionsConstraints.weighty = 1;
+        instructionsConstraints.fill = GridBagConstraints.BOTH;
+        instructionsConstraints.insets = new Insets(0, 8, 0, 0);
+        content.add(instructionsSection, instructionsConstraints);
         return content;
     }
 
@@ -168,14 +207,25 @@ public final class RecipeDetailsView extends JPanel {
         ingredientsPanel.removeAll();
         if (recipe.getIngredients().isEmpty()) {
             JLabel none = new JLabel("No ingredient list available.");
-            none.setForeground(new Color(95, 110, 120));
+            none.setForeground(UiTheme.MUTED);
             ingredientsPanel.add(none);
         } else {
             for (Ingredient ingredient : recipe.getIngredients()) {
                 String measurement = ingredient.getMeasurement();
-                JLabel item = new JLabel(measurement.isBlank()
+                String itemText = measurement.isBlank()
                         ? "• " + ingredient.getName()
-                        : "• " + ingredient.getName() + " — " + measurement);
+                        : "• " + ingredient.getName() + " — " + measurement;
+                JTextArea item = new JTextArea(itemText);
+                item.setEditable(false);
+                item.setFocusable(false);
+                item.setLineWrap(true);
+                item.setWrapStyleWord(true);
+                item.setRows(2);
+                item.setColumns(15);
+                item.setFont(UIManager.getFont("Label.font"));
+                item.setForeground(UiTheme.INK);
+                item.setOpaque(false);
+                item.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
                 ingredientsPanel.add(item);
             }
         }
@@ -215,8 +265,8 @@ public final class RecipeDetailsView extends JPanel {
                         imageLabel.setText("Photo unavailable");
                         return;
                     }
-                    int width = 180;
-                    int height = 180;
+                    int width = 132;
+                    int height = 100;
                     Image scaled = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);
                     imageLabel.setIcon(new ImageIcon(scaled));
                     imageLabel.setText("");

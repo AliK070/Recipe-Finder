@@ -4,6 +4,7 @@ import com.recipefinder.entities.RecipeSummary;
 import com.recipefinder.entities.RecipeKey;
 import com.recipefinder.interface_adapters.controllers.SearchRecipesController;
 import com.recipefinder.interface_adapters.viewmodels.SearchViewModel;
+import com.recipefinder.ui.UiTheme;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -25,7 +26,6 @@ import javax.swing.event.DocumentListener;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -99,7 +99,12 @@ public final class SearchView extends JPanel {
         this.onOpenDetails = onOpenDetails;
         this.onToggleFavorite = onToggleFavorite;
 
+        UiTheme.stylePage(this);
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+        UiTheme.styleInput(searchField);
+        UiTheme.styleComboBox(categoryFilter);
+        UiTheme.styleComboBox(cuisineFilter);
+        UiTheme.styleComboBox(sortOrder);
         add(buildSearchPanel(), BorderLayout.NORTH);
 
         resultsPanel.setLayout(new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
@@ -177,48 +182,51 @@ public final class SearchView extends JPanel {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setOpaque(false);
         JLabel title = new JLabel("Search recipes");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        UiTheme.styleHeading(title);
+        JLabel subtitle = new JLabel("Find recipes by name, then filter the results.");
+        subtitle.setForeground(UiTheme.MUTED);
 
         JLabel inputLabel = new JLabel("Recipe name");
         inputLabel.setFont(inputLabel.getFont().deriveFont(Font.BOLD, 12f));
         JButton searchButton = new JButton("Search");
-        searchButton.setBackground(new Color(53, 123, 112));
-        searchButton.setForeground(Color.WHITE);
-        searchButton.setOpaque(true);
-        searchButton.setContentAreaFilled(true);
-        searchButton.setBorderPainted(false);
-        searchButton.setFocusPainted(false);
+        UiTheme.stylePrimaryButton(searchButton);
 
         searchButton.addActionListener(event -> search());
         searchField.addActionListener(event -> search());
 
         GridBagConstraints titleConstraints = new GridBagConstraints();
-        titleConstraints.gridx = 0; titleConstraints.gridy = 0;
+        titleConstraints.gridx = 0;         titleConstraints.gridy = 0;
         titleConstraints.gridwidth = 2; titleConstraints.anchor = GridBagConstraints.WEST;
-        titleConstraints.insets = new Insets(0, 0, 10, 0);
+        titleConstraints.insets = new Insets(0, 0, 2, 0);
         panel.add(title, titleConstraints);
 
+        GridBagConstraints subtitleConstraints = new GridBagConstraints();
+        subtitleConstraints.gridx = 0; subtitleConstraints.gridy = 1;
+        subtitleConstraints.gridwidth = 2; subtitleConstraints.anchor = GridBagConstraints.WEST;
+        subtitleConstraints.insets = new Insets(0, 0, 12, 0);
+        panel.add(subtitle, subtitleConstraints);
+
         GridBagConstraints labelConstraints = new GridBagConstraints();
-        labelConstraints.gridx = 0; labelConstraints.gridy = 1;
+        labelConstraints.gridx = 0; labelConstraints.gridy = 2;
         labelConstraints.gridwidth = 2; labelConstraints.anchor = GridBagConstraints.WEST;
         labelConstraints.insets = new Insets(0, 0, 4, 0);
         panel.add(inputLabel, labelConstraints);
 
         GridBagConstraints fieldConstraints = new GridBagConstraints();
-        fieldConstraints.gridx = 0; fieldConstraints.gridy = 2;
+        fieldConstraints.gridx = 0; fieldConstraints.gridy = 3;
         fieldConstraints.weightx = 1; fieldConstraints.fill = GridBagConstraints.HORIZONTAL;
         fieldConstraints.insets = new Insets(0, 0, 7, 8);
         panel.add(searchField, fieldConstraints);
 
         GridBagConstraints buttonConstraints = new GridBagConstraints();
-        buttonConstraints.gridx = 1; buttonConstraints.gridy = 2;
+        buttonConstraints.gridx = 1; buttonConstraints.gridy = 3;
         buttonConstraints.insets = new Insets(0, 0, 7, 0);
         panel.add(searchButton, buttonConstraints);
 
         GridBagConstraints statusConstraints = new GridBagConstraints();
-        statusConstraints.gridx = 0; statusConstraints.gridy = 3;
+        statusConstraints.gridx = 0; statusConstraints.gridy = 4;
         statusConstraints.gridwidth = 2; statusConstraints.anchor = GridBagConstraints.WEST;
-        statusLabel.setForeground(new Color(95, 110, 120));
+        statusLabel.setForeground(UiTheme.MUTED);
         panel.add(statusLabel, statusConstraints);
 
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
@@ -231,7 +239,7 @@ public final class SearchView extends JPanel {
         filters.add(sortOrder);
         GridBagConstraints filterConstraints = new GridBagConstraints();
         filterConstraints.gridx = 0;
-        filterConstraints.gridy = 4;
+        filterConstraints.gridy = 5;
         filterConstraints.gridwidth = 2;
         filterConstraints.anchor = GridBagConstraints.WEST;
         filterConstraints.insets = new Insets(8, 0, 0, 0);
@@ -423,25 +431,25 @@ public final class SearchView extends JPanel {
         if (!favoriteActionMessage.isBlank()) {
             statusLabel.setText(favoriteActionMessage);
             statusLabel.setForeground(favoriteActionFailed
-                    ? new Color(170, 78, 55)
-                    : new Color(95, 110, 120));
+                    ? UiTheme.ERROR
+                    : UiTheme.MUTED);
         } else if (latestQuery.isEmpty()) {
             statusLabel.setText("Enter a recipe name or part of a name to search.");
-            statusLabel.setForeground(new Color(95, 110, 120));
+            statusLabel.setForeground(UiTheme.MUTED);
         } else if (searchRunning || liveSearchTimer.isRunning()
                 || !Objects.equals(viewModel.getQuery(), latestQuery)
                 || viewModel.isLoading()) {
             statusLabel.setText("Searching...");
-            statusLabel.setForeground(new Color(95, 110, 120));
+            statusLabel.setForeground(UiTheme.MUTED);
         } else if (!viewModel.getErrorMessage().isBlank()) {
             statusLabel.setText(viewModel.getErrorMessage());
-            statusLabel.setForeground(new Color(170, 78, 55));
+            statusLabel.setForeground(UiTheme.ERROR);
         } else if (viewModel.getResults().isEmpty() && !viewModel.getQuery().isBlank()) {
             statusLabel.setText("No matches found. Try a different recipe name.");
-            statusLabel.setForeground(new Color(95, 110, 120));
+            statusLabel.setForeground(UiTheme.MUTED);
         } else {
             statusLabel.setText("Enter a recipe name or part of a name to search.");
-            statusLabel.setForeground(new Color(95, 110, 120));
+            statusLabel.setForeground(UiTheme.MUTED);
         }
     }
 
@@ -457,20 +465,20 @@ public final class SearchView extends JPanel {
         List<RecipeSummary> recipes = getFilteredResults(allRecipes);
         if (!recipes.isEmpty()) {
             JLabel heading = new JLabel("RESULTS (" + recipes.size() + " of " + allRecipes.size() + ")");
-            heading.setFont(heading.getFont().deriveFont(Font.BOLD, 12f));
-            heading.setForeground(new Color(53, 123, 112));
+            heading.setFont(heading.getFont().deriveFont(java.awt.Font.BOLD, 12f));
+            heading.setForeground(UiTheme.ACCENT);
             heading.setAlignmentX(LEFT_ALIGNMENT);
             resultsPanel.add(heading);
-            resultsPanel.add(Box.createVerticalStrut(7));
+            resultsPanel.add(Box.createVerticalStrut(12));
         } else if (!allRecipes.isEmpty()) {
             JLabel emptyState = new JLabel("No recipes match these filters.");
-            emptyState.setForeground(new Color(95, 110, 120));
+            emptyState.setForeground(UiTheme.MUTED);
             emptyState.setAlignmentX(LEFT_ALIGNMENT);
             resultsPanel.add(emptyState);
         }
         for (RecipeSummary recipe : recipes) {
             resultsPanel.add(buildResultRow(recipe));
-            resultsPanel.add(Box.createVerticalStrut(7));
+            resultsPanel.add(Box.createVerticalStrut(12));
         }
         resultsPanel.revalidate();
         resultsPanel.repaint();
@@ -555,10 +563,8 @@ public final class SearchView extends JPanel {
 
     private JPanel buildResultRow(RecipeSummary recipe) {
         JPanel row = new JPanel(new BorderLayout(10, 4));
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 82));
-        row.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(220, 222, 218)),
-                BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 84));
+        UiTheme.styleCard(row);
 
         JPanel text = new JPanel();
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
@@ -571,7 +577,7 @@ public final class SearchView extends JPanel {
                 category.isBlank() ? "Recipe" : category,
                 cuisine.isBlank() ? "Unknown cuisine" : cuisine);
         JLabel meta = new JLabel(subtitle);
-        meta.setForeground(new Color(95, 110, 120));
+        meta.setForeground(UiTheme.MUTED);
         text.add(name);
         text.add(meta);
         row.add(text, BorderLayout.CENTER);
@@ -580,18 +586,13 @@ public final class SearchView extends JPanel {
         actions.setOpaque(false);
         JLabel photo = new JLabel("Photo", SwingConstants.CENTER);
         photo.setPreferredSize(new Dimension(72, 54));
-        photo.setBorder(BorderFactory.createLineBorder(new Color(220, 222, 218)));
-        photo.setForeground(new Color(95, 110, 120));
+        photo.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER, 1, true));
+        photo.setForeground(UiTheme.MUTED);
         actions.add(photo);
 
         if (onToggleFavorite != null) {
             JButton favorite = new JButton();
-            favorite.setBackground(new Color(53, 123, 112));
-            favorite.setForeground(Color.WHITE);
-            favorite.setOpaque(true);
-            favorite.setContentAreaFilled(true);
-            favorite.setBorderPainted(false);
-            favorite.setFocusPainted(false);
+            UiTheme.stylePrimaryButton(favorite);
             setFavoriteButtonText(favorite, favoriteKeys.contains(recipe.getKey()));
             favorite.setEnabled(favoriteActionsEnabled);
             favorite.addActionListener(event -> onToggleFavorite.accept(recipe));
@@ -599,13 +600,9 @@ public final class SearchView extends JPanel {
             actions.add(favorite);
         }
 
-        JButton open = new JButton("Open details");
-        open.setBackground(new Color(53, 123, 112));
-        open.setForeground(Color.WHITE);
-        open.setOpaque(true);
-        open.setContentAreaFilled(true);
-        open.setBorderPainted(false);
-        open.setFocusPainted(false);
+        JButton open = new JButton("See details");
+        open.setToolTipText("View recipe ingredients and instructions");
+        UiTheme.stylePrimaryButton(open);
         open.addActionListener(event -> {
             if (onOpenDetails != null) onOpenDetails.accept(recipe);
         });
