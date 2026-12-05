@@ -8,6 +8,8 @@ import com.recipefinder.ui.components.MealSlotPanel;
 import com.recipefinder.usecases.mealplan.common.MealPlanFailure.Code;
 import com.recipefinder.usecases.mealplan.common.PlannedDinnerData;
 import com.recipefinder.frameworks_drivers.images.RecipeDisplayLoader;
+import com.recipefinder.entities.RecipeKey;
+import com.recipefinder.ui.UiTheme;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
@@ -18,14 +20,13 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.JFormattedTextField;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -100,11 +101,18 @@ public final class WeeklyPlannerView extends JPanel
 
         setLayout(new BorderLayout(0, 20));
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        setBackground(new Color(246, 248, 250));
+        setBackground(UiTheme.PAGE);
         setPreferredSize(new Dimension(1140, 620));
+        UiTheme.styleComboBox(recipePicker);
 
         JLabel title = new JLabel("Weekly dinner schedule");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 25f));
+        UiTheme.styleHeading(title);
+        title.setHorizontalAlignment(SwingConstants.CENTER);
+        title.setAlignmentX(CENTER_ALIGNMENT);
+        JLabel subtitle = new JLabel("Plan dinners for the week using your saved recipes.");
+        subtitle.setForeground(UiTheme.MUTED);
+        subtitle.setHorizontalAlignment(SwingConstants.CENTER);
+        subtitle.setAlignmentX(CENTER_ALIGNMENT);
 
         weekSelector = new DateSelectorPanel(initialWeek, monday -> {
             selectedDate = monday;
@@ -113,10 +121,14 @@ public final class WeeklyPlannerView extends JPanel
 
         selectedDate = weekSelector.getWeekStart();
 
-        JPanel heading = new JPanel(new BorderLayout(0, 16));
+        JPanel heading = new JPanel();
         heading.setOpaque(false);
-        heading.add(title, BorderLayout.NORTH);
-        heading.add(weekSelector, BorderLayout.SOUTH);
+        heading.setLayout(new javax.swing.BoxLayout(heading, javax.swing.BoxLayout.Y_AXIS));
+        heading.add(title);
+        heading.add(javax.swing.Box.createVerticalStrut(3));
+        heading.add(subtitle);
+        heading.add(javax.swing.Box.createVerticalStrut(14));
+        heading.add(weekSelector);
 
         JPanel calendar = new JPanel(new GridLayout(1, 7, 10, 0));
         calendar.setOpaque(false);
@@ -136,6 +148,9 @@ public final class WeeklyPlannerView extends JPanel
         add(createEditor(), BorderLayout.SOUTH);
 
         recipePicker.addActionListener(event -> render());
+        recipePicker.setBackground(UiTheme.SURFACE);
+        UiTheme.stylePrimaryButton(assignButton);
+        UiTheme.styleSecondaryButton(clearButton);
 
         assignButton.addActionListener(
                 event -> requestAssignment());
@@ -204,7 +219,7 @@ public final class WeeklyPlannerView extends JPanel
                             + " saved recipes available.");
 
             favoritesStatusLabel.setForeground(
-                    new Color(80, 90, 100));
+                    UiTheme.MUTED);
 
             render();
         });
@@ -226,7 +241,7 @@ public final class WeeklyPlannerView extends JPanel
                     "Loading saved recipes...");
 
             favoritesStatusLabel.setForeground(
-                    new Color(80, 90, 100));
+                    UiTheme.MUTED);
 
             render();
         });
@@ -248,7 +263,7 @@ public final class WeeklyPlannerView extends JPanel
 
             favoritesStatusLabel.setText(message);
             favoritesStatusLabel.setForeground(
-                    new Color(170, 40, 40));
+                    UiTheme.ERROR);
 
             render();
         });
@@ -279,6 +294,8 @@ public final class WeeklyPlannerView extends JPanel
                 new JPanel(new GridLayout(2, 1, 0, 4));
 
         editorHeading.setOpaque(false);
+        selectedDateLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        favoritesStatusLabel.setHorizontalAlignment(SwingConstants.CENTER);
         editorHeading.add(selectedDateLabel);
         editorHeading.add(favoritesStatusLabel);
 
@@ -416,7 +433,7 @@ public final class WeeklyPlannerView extends JPanel
                         "Saved recipes have not been loaded.");
 
                 favoritesStatusLabel.setForeground(
-                        new Color(80, 90, 100));
+                        UiTheme.MUTED);
             }
 
             render();
@@ -501,8 +518,8 @@ public final class WeeklyPlannerView extends JPanel
 
         statusLabel.setForeground(
                 state.failure() == null
-                        ? new Color(80, 90, 100)
-                        : new Color(170, 40, 40));
+                        ? UiTheme.MUTED
+                        : UiTheme.ERROR);
     }
 
     private static void onUiThread(Runnable action) {
@@ -516,6 +533,17 @@ public final class WeeklyPlannerView extends JPanel
     /** Returns the Monday currently displayed by the week selector. */
     public LocalDate getSelectedWeek() {
         return weekSelector.getWeekStart();
+    }
+
+    /** Supplies one navigation callback to all seven dinner cards. */
+    public void setOnRecipeRequested(Consumer<RecipeKey> listener) {
+        Objects.requireNonNull(listener, "listener");
+
+        onUiThread(() -> {
+            for (MealSlotPanel slot : slots) {
+                slot.setOnRecipeRequested(listener);
+            }
+        });
     }
 
     /** Supplies the display loader to all seven dinner cards. */

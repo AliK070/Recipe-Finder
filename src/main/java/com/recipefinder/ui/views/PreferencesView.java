@@ -10,8 +10,9 @@ import com.recipefinder.interface_adapters.controllers.UpdatePreferencesControll
 import com.recipefinder.interface_adapters.presenters.LoadPreferencesPresenter;
 import com.recipefinder.interface_adapters.presenters.UpdatePreferencesPresenter;
 import com.recipefinder.interface_adapters.viewmodels.PreferencesViewModel;
+import com.recipefinder.ui.UiTheme;
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -26,6 +27,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -34,6 +36,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.border.TitledBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -122,6 +125,11 @@ public final class PreferencesView extends JPanel {
         this.updateController = Objects.requireNonNull(updateController, "updateController");
         this.updatePresenter = Objects.requireNonNull(updatePresenter, "updatePresenter");
 
+        UiTheme.stylePage(this);
+        UiTheme.styleInput(ingredientSearchField);
+        UiTheme.styleInput(cuisineSearchField);
+        UiTheme.styleInput(categorySearchField);
+        UiTheme.styleComboBox(dietaryTypeBox);
         ingredientSearchField.setToolTipText("Search ingredients");
         ingredientSearchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent event) { updateIngredientSuggestions(); }
@@ -131,9 +139,20 @@ public final class PreferencesView extends JPanel {
 
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        add(new JLabel("Food preferences"), BorderLayout.NORTH);
+        JLabel title = new JLabel("Food preferences");
+        UiTheme.styleHeading(title);
+        JLabel subtitle = new JLabel("Choose what to include or avoid in your meal ideas.");
+        subtitle.setForeground(UiTheme.MUTED);
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        heading.add(title);
+        heading.add(Box.createVerticalStrut(3));
+        heading.add(subtitle);
+        add(heading, BorderLayout.NORTH);
 
         JPanel form = new JPanel();
+        form.setOpaque(false);
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.add(createDietaryTypePanel());
         form.add(createAllergenPanel());
@@ -142,11 +161,17 @@ public final class PreferencesView extends JPanel {
                 cuisineBoxes, cuisineChoicesPanel, cuisineSearchField));
         form.add(createMultiSelectPanel("Preferred categories", CATEGORY_OPTIONS,
                 categoryBoxes, categoryChoicesPanel, categorySearchField));
-        add(new JScrollPane(form), BorderLayout.CENTER);
+        JScrollPane formScroll = new JScrollPane(form);
+        formScroll.setBorder(BorderFactory.createEmptyBorder());
+        formScroll.getViewport().setBackground(UiTheme.PAGE);
+        formScroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(formScroll, BorderLayout.CENTER);
 
         JButton loadButton = new JButton("Load saved preferences");
         loadButton.addActionListener(event -> loadPreferences());
         JButton updateButton = new JButton("Save preferences");
+        UiTheme.stylePrimaryButton(updateButton);
+        UiTheme.styleSecondaryButton(loadButton);
         updateButton.addActionListener(event -> savePreferences());
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -162,6 +187,7 @@ public final class PreferencesView extends JPanel {
 
     private JPanel createDietaryTypePanel() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        styleSection(panel, "Dietary type");
         panel.add(new JLabel("Dietary type:"));
         panel.add(dietaryTypeBox);
         return panel;
@@ -169,8 +195,9 @@ public final class PreferencesView extends JPanel {
 
     private JPanel createAllergenPanel() {
         JPanel section = new JPanel(new BorderLayout(4, 4));
-        section.setBorder(BorderFactory.createTitledBorder("Allergens to exclude"));
+        styleSection(section, "Allergens to exclude");
         JPanel boxesPanel = new JPanel(new GridLayout(0, 3, 6, 4));
+        boxesPanel.setOpaque(false);
         for (Allergen allergen : Allergen.values()) {
             JCheckBox box = new JCheckBox(formatLabel(allergen.name()));
             allergenBoxes.put(allergen, box);
@@ -182,8 +209,9 @@ public final class PreferencesView extends JPanel {
 
     private JPanel createIngredientsPanel() {
         JPanel section = new JPanel(new BorderLayout(4, 4));
-        section.setBorder(BorderFactory.createTitledBorder("Ingredients to exclude"));
+        styleSection(section, "Ingredients to exclude");
         JPanel content = new JPanel();
+        content.setOpaque(false);
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
         ingredientSuggestionsPanel.setOpaque(false);
         selectedIngredientsPanel.setOpaque(false);
@@ -204,11 +232,13 @@ public final class PreferencesView extends JPanel {
         addMissingChoices(options, choices, choicesPanel, choices == cuisineBoxes);
 
         JPanel panel = new JPanel(new BorderLayout(4, 4));
-        panel.setBorder(BorderFactory.createTitledBorder(title));
+        styleSection(panel, title);
         JPanel searchPanel = new JPanel(new BorderLayout(4, 4));
+        searchPanel.setOpaque(false);
         searchPanel.add(new JLabel("Search " + title.toLowerCase() + ":"), BorderLayout.NORTH);
         searchPanel.add(searchField, BorderLayout.CENTER);
         panel.add(searchPanel, BorderLayout.NORTH);
+        choicesPanel.setOpaque(false);
         panel.add(choicesPanel, BorderLayout.CENTER);
         addSearchListener(searchField, choices, choicesPanel, choices == cuisineBoxes);
         filterChoices(searchField.getText(), choices, choicesPanel, choices == cuisineBoxes);
@@ -325,6 +355,9 @@ public final class PreferencesView extends JPanel {
         for (String value : values) {
             choices.computeIfAbsent(value, option -> {
                 JCheckBox checkBox = new JCheckBox(option);
+                if (choices == categoryBoxes) {
+                    styleCategoryChoice(checkBox);
+                }
                 String countryCode = cuisines ? CUISINE_COUNTRY_CODES.get(option) : null;
                 if (countryCode != null) {
                     JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
@@ -344,9 +377,39 @@ public final class PreferencesView extends JPanel {
         choicesPanel.repaint();
     }
 
+    private static void styleSection(JPanel panel, String title) {
+        TitledBorder titleBorder = BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(UiTheme.BORDER, 1, true), title);
+        titleBorder.setTitleColor(UiTheme.ACCENT_DARK);
+        titleBorder.setTitleFont(new Font(Font.DIALOG, Font.BOLD, 13));
+        panel.setBackground(UiTheme.SURFACE);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                titleBorder, BorderFactory.createEmptyBorder(8, 8, 10, 8)));
+    }
+
+    private static void styleCategoryChoice(JCheckBox choice) {
+        choice.setOpaque(true);
+        choice.setFocusPainted(false);
+        choice.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        choice.addItemListener(event -> updateCategoryChoiceStyle(choice));
+        updateCategoryChoiceStyle(choice);
+    }
+
+    private static void updateCategoryChoiceStyle(JCheckBox choice) {
+        boolean selected = choice.isSelected();
+        choice.setBackground(selected ? UiTheme.SELECTION : UiTheme.SURFACE);
+        choice.setForeground(selected ? UiTheme.ACCENT_DARK : UiTheme.INK);
+        choice.setFont(choice.getFont().deriveFont(
+                selected ? Font.BOLD : Font.PLAIN));
+        choice.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                        selected ? UiTheme.ACCENT : UiTheme.BORDER, 1, true),
+                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+    }
+
     private void showMessage(boolean success, String message) {
         messageLabel.setText(message == null || message.isBlank() ? " " : message);
-        messageLabel.setForeground(success ? new Color(0, 110, 40) : Color.RED);
+        messageLabel.setForeground(success ? UiTheme.SUCCESS : UiTheme.ERROR);
     }
 
     private Set<Ingredient> selectedIngredients() {
@@ -375,6 +438,7 @@ public final class PreferencesView extends JPanel {
                 .forEach(value -> {
                     if (!containsIngredient(value)) {
                         JButton suggestion = new JButton(value);
+                        UiTheme.styleSecondaryButton(suggestion);
                         suggestion.setFocusable(false);
                         suggestion.addActionListener(event -> addExcludedIngredient(value));
                         ingredientSuggestionsPanel.add(suggestion);
@@ -408,11 +472,13 @@ public final class PreferencesView extends JPanel {
         selectedIngredientsPanel.removeAll();
         excludedIngredientNames.stream().sorted(String.CASE_INSENSITIVE_ORDER).forEach(ingredient -> {
             JPanel chip = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+            chip.setBackground(UiTheme.SURFACE);
             chip.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(new Color(190, 205, 200)),
+                    BorderFactory.createLineBorder(UiTheme.BORDER, 1, true),
                     BorderFactory.createEmptyBorder(2, 5, 2, 3)));
             chip.add(new JLabel(ingredient));
             JButton remove = new JButton("×");
+            UiTheme.styleSecondaryButton(remove);
             remove.setFocusable(false);
             remove.setToolTipText("Remove " + ingredient);
             remove.addActionListener(event -> removeExcludedIngredient(ingredient));

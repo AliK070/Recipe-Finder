@@ -4,6 +4,7 @@ import com.recipefinder.entities.RecipeKey;
 import com.recipefinder.entities.RecipeSummary;
 import com.recipefinder.interface_adapters.viewmodels.ForYouViewModel;
 import com.recipefinder.ui.components.RecipeCardPanel;
+import com.recipefinder.ui.UiTheme;
 import com.recipefinder.usecases.recommendations.getforyou.RecommendedRecipe;
 
 import javax.swing.BorderFactory;
@@ -46,16 +47,26 @@ public final class ForYouView extends JPanel implements PropertyChangeListener, 
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
         this.onOpenDetails = Objects.requireNonNull(onOpenDetails, "onOpenDetails");
         this.onToggleFavorite = Objects.requireNonNull(onToggleFavorite, "onToggleFavorite");
+        UiTheme.stylePage(this);
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         JLabel title = new JLabel("For You");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
-        add(title, BorderLayout.NORTH);
+        UiTheme.styleHeading(title);
+        JLabel subtitle = new JLabel("Personalized ideas based on your food preferences.");
+        subtitle.setForeground(UiTheme.MUTED);
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        heading.add(title);
+        heading.add(Box.createVerticalStrut(3));
+        heading.add(subtitle);
+        add(heading, BorderLayout.NORTH);
         resultsPanel.setLayout(new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
+        resultsPanel.setOpaque(false);
         JScrollPane scrollPane = new JScrollPane(resultsPanel);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         add(scrollPane, BorderLayout.CENTER);
-        statusLabel.setForeground(new Color(95, 110, 120));
+        statusLabel.setForeground(UiTheme.MUTED);
         add(statusLabel, BorderLayout.SOUTH);
         viewModel.addPropertyChangeListener(this);
         render();
@@ -144,17 +155,18 @@ public final class ForYouView extends JPanel implements PropertyChangeListener, 
         for (RecommendedRecipe recommendation : viewModel.getRecommendations()) {
             RecipeSummary summary = new RecipeSummary(recommendation.key(), recommendation.name(),
                     recommendation.category(), recommendation.cuisine(), recommendation.thumbnailUrl());
-            JLabel reason = new JLabel(recommendation.reason());
-            reason.setForeground(new Color(95, 110, 120));
+            JLabel reason = new JLabel("Preference match: " + recommendation.reason());
+            reason.setFont(reason.getFont().deriveFont(Font.BOLD, 12f));
+            reason.setForeground(UiTheme.ACCENT_DARK);
             reason.setAlignmentX(LEFT_ALIGNMENT);
             resultsPanel.add(reason);
-            resultsPanel.add(Box.createVerticalStrut(4));
+            resultsPanel.add(Box.createVerticalStrut(8));
             RecipeCardPanel card = new RecipeCardPanel(summary,
                     favoriteKeys.contains(recommendation.key()), onOpenDetails, onToggleFavorite);
             card.setFavoriteActionEnabled(favoriteActionsEnabled);
             cards.put(recommendation.key(), card);
             resultsPanel.add(card);
-            resultsPanel.add(Box.createVerticalStrut(10));
+            resultsPanel.add(Box.createVerticalStrut(16));
         }
         resultsPanel.revalidate();
         resultsPanel.repaint();
@@ -162,22 +174,22 @@ public final class ForYouView extends JPanel implements PropertyChangeListener, 
 
     private void renderStatus() {
         if (!viewModel.getErrorMessage().isBlank()) {
-            showStatus(viewModel.getErrorMessage(), new Color(170, 78, 55));
+            showStatus(viewModel.getErrorMessage(), UiTheme.ERROR);
         } else if (!favoriteLoadError.isBlank()) {
-            showStatus(favoriteLoadError, new Color(170, 78, 55));
+            showStatus(favoriteLoadError, UiTheme.ERROR);
         } else if (favoriteActionFailed) {
-            showStatus(favoriteActionMessage, new Color(170, 78, 55));
+            showStatus(favoriteActionMessage, UiTheme.ERROR);
         } else if (!favoriteActionMessage.isBlank()) {
-            showStatus(favoriteActionMessage, new Color(95, 110, 120));
+            showStatus(favoriteActionMessage, UiTheme.MUTED);
         } else if (viewModel.getRecommendations().isEmpty()) {
             String message = viewModel.isLoading() ? "Loading recommendations..."
                     : viewModel.getMessage().isBlank() ? "No recommendations are available yet."
                     : viewModel.getMessage();
-            showStatus(message, new Color(95, 110, 120));
+            showStatus(message, UiTheme.MUTED);
         } else if (viewModel.isLoading()) {
-            showStatus("Refreshing recommendations...", new Color(95, 110, 120));
+            showStatus("Refreshing recommendations...", UiTheme.MUTED);
         } else {
-            showStatus(viewModel.getMessage(), new Color(95, 110, 120));
+            showStatus(viewModel.getMessage(), UiTheme.MUTED);
         }
     }
 
