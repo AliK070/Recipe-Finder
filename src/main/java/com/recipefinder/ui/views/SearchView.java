@@ -113,6 +113,9 @@ public final class SearchView extends JPanel {
         JButton searchButton = new JButton("Search");
         searchButton.setBackground(new Color(53, 123, 112));
         searchButton.setForeground(Color.WHITE);
+        searchButton.setOpaque(true);
+        searchButton.setContentAreaFilled(true);
+        searchButton.setBorderPainted(false);
         searchButton.setFocusPainted(false);
 
         searchButton.addActionListener(event -> search());
@@ -313,6 +316,9 @@ public final class SearchView extends JPanel {
         JButton open = new JButton("Open details");
         open.setBackground(new Color(53, 123, 112));
         open.setForeground(Color.WHITE);
+        open.setOpaque(true);
+        open.setContentAreaFilled(true);
+        open.setBorderPainted(false);
         open.setFocusPainted(false);
         open.addActionListener(event -> {
             if (onOpenDetails != null) onOpenDetails.accept(recipe);
