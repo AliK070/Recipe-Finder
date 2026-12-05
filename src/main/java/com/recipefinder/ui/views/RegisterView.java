@@ -5,6 +5,7 @@ import com.recipefinder.interface_adapters.presenters.CreateAccountPresenter;
 import com.recipefinder.interface_adapters.viewmodels.RegisterViewModel;
 import com.recipefinder.ui.UiTheme;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.util.Arrays;
 import java.util.Objects;
@@ -13,6 +14,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
@@ -22,8 +24,10 @@ import javax.swing.JTextField;
 public final class RegisterView extends JPanel {
     private final CreateAccountController controller;
     private final CreateAccountPresenter presenter;
-    private final JTextField usernameField = new JTextField();
-    private final JPasswordField passwordField = new JPasswordField();
+    private final JTextField usernameField = new JTextField(24);
+    private final JPasswordField passwordField = new JPasswordField(24);
+    private final char passwordEchoChar = passwordField.getEchoChar();
+    private final JCheckBox showPassword = new JCheckBox("Show password");
     private final JLabel messageLabel = new JLabel(" ");
     private final JButton createAccountButton = new JButton("Create account");
     private Consumer<String> onAccountCreated = message -> { };
@@ -54,6 +58,9 @@ public final class RegisterView extends JPanel {
         form.add(usernameLabel);
         form.add(Box.createVerticalStrut(6));
         UiTheme.styleInput(usernameField);
+        usernameField.setMaximumSize(
+                new Dimension(320, usernameField.getPreferredSize().height));
+        usernameField.setAlignmentX(LEFT_ALIGNMENT);
         usernameField.setToolTipText("Choose a username");
         form.add(usernameField);
         form.add(Box.createVerticalStrut(16));
@@ -63,9 +70,18 @@ public final class RegisterView extends JPanel {
         form.add(passwordLabel);
         form.add(Box.createVerticalStrut(6));
         UiTheme.styleInput(passwordField);
+        passwordField.setMaximumSize(
+                new Dimension(320, passwordField.getPreferredSize().height));
+        passwordField.setAlignmentX(LEFT_ALIGNMENT);
         passwordField.setToolTipText("Choose a password");
         form.add(passwordField);
-        form.add(Box.createVerticalStrut(18));
+        form.add(Box.createVerticalStrut(7));
+
+        showPassword.setOpaque(false);
+        showPassword.addActionListener(event ->
+                passwordField.setEchoChar(showPassword.isSelected() ? (char) 0 : passwordEchoChar));
+        form.add(showPassword);
+        form.add(Box.createVerticalStrut(16));
 
         UiTheme.stylePrimaryButton(createAccountButton);
         createAccountButton.addActionListener(event -> submitRegistration());
@@ -95,6 +111,8 @@ public final class RegisterView extends JPanel {
         messageLabel.setForeground(viewModel.success() ? UiTheme.SUCCESS : UiTheme.ERROR);
         if (viewModel.success()) {
             passwordField.setText("");
+            showPassword.setSelected(false);
+            passwordField.setEchoChar(passwordEchoChar);
             onAccountCreated.accept(viewModel.message());
         }
     }

@@ -6,6 +6,7 @@ import com.recipefinder.interface_adapters.presenters.LoginPresenter;
 import com.recipefinder.interface_adapters.viewmodels.LoginViewModel;
 import com.recipefinder.ui.UiTheme;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.util.Arrays;
 import java.util.Objects;
@@ -25,8 +26,8 @@ public final class LoginView extends JPanel {
     private final LoginController controller;
     private final LoginPresenter presenter;
     private final Consumer<UserId> onLoginSuccess;
-    private final JTextField usernameField = new JTextField();
-    private final JPasswordField passwordField = new JPasswordField();
+    private final JTextField usernameField = new JTextField(24);
+    private final JPasswordField passwordField = new JPasswordField(24);
     private final char passwordEchoChar = passwordField.getEchoChar();
     private final JCheckBox showPassword = new JCheckBox("Show password");
     private final JLabel messageLabel = new JLabel(" ");
@@ -66,6 +67,9 @@ public final class LoginView extends JPanel {
         form.add(usernameLabel);
         form.add(Box.createVerticalStrut(6));
         UiTheme.styleInput(usernameField);
+        usernameField.setMaximumSize(
+                new Dimension(320, usernameField.getPreferredSize().height));
+        usernameField.setAlignmentX(LEFT_ALIGNMENT);
         usernameField.setToolTipText("Enter your username");
         form.add(usernameField);
         form.add(Box.createVerticalStrut(16));
@@ -75,6 +79,9 @@ public final class LoginView extends JPanel {
         form.add(passwordLabel);
         form.add(Box.createVerticalStrut(6));
         UiTheme.styleInput(passwordField);
+        passwordField.setMaximumSize(
+                new Dimension(320, passwordField.getPreferredSize().height));
+        passwordField.setAlignmentX(LEFT_ALIGNMENT);
         passwordField.setToolTipText("Enter your password");
         form.add(passwordField);
         form.add(Box.createVerticalStrut(7));

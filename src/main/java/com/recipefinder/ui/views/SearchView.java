@@ -183,6 +183,8 @@ public final class SearchView extends JPanel {
         panel.setOpaque(false);
         JLabel title = new JLabel("Search recipes");
         UiTheme.styleHeading(title);
+        JLabel subtitle = new JLabel("Find recipes by name, then filter the results.");
+        subtitle.setForeground(UiTheme.MUTED);
 
         JLabel inputLabel = new JLabel("Recipe name");
         inputLabel.setFont(inputLabel.getFont().deriveFont(Font.BOLD, 12f));
@@ -193,30 +195,36 @@ public final class SearchView extends JPanel {
         searchField.addActionListener(event -> search());
 
         GridBagConstraints titleConstraints = new GridBagConstraints();
-        titleConstraints.gridx = 0; titleConstraints.gridy = 0;
+        titleConstraints.gridx = 0;         titleConstraints.gridy = 0;
         titleConstraints.gridwidth = 2; titleConstraints.anchor = GridBagConstraints.WEST;
-        titleConstraints.insets = new Insets(0, 0, 10, 0);
+        titleConstraints.insets = new Insets(0, 0, 2, 0);
         panel.add(title, titleConstraints);
 
+        GridBagConstraints subtitleConstraints = new GridBagConstraints();
+        subtitleConstraints.gridx = 0; subtitleConstraints.gridy = 1;
+        subtitleConstraints.gridwidth = 2; subtitleConstraints.anchor = GridBagConstraints.WEST;
+        subtitleConstraints.insets = new Insets(0, 0, 12, 0);
+        panel.add(subtitle, subtitleConstraints);
+
         GridBagConstraints labelConstraints = new GridBagConstraints();
-        labelConstraints.gridx = 0; labelConstraints.gridy = 1;
+        labelConstraints.gridx = 0; labelConstraints.gridy = 2;
         labelConstraints.gridwidth = 2; labelConstraints.anchor = GridBagConstraints.WEST;
         labelConstraints.insets = new Insets(0, 0, 4, 0);
         panel.add(inputLabel, labelConstraints);
 
         GridBagConstraints fieldConstraints = new GridBagConstraints();
-        fieldConstraints.gridx = 0; fieldConstraints.gridy = 2;
+        fieldConstraints.gridx = 0; fieldConstraints.gridy = 3;
         fieldConstraints.weightx = 1; fieldConstraints.fill = GridBagConstraints.HORIZONTAL;
         fieldConstraints.insets = new Insets(0, 0, 7, 8);
         panel.add(searchField, fieldConstraints);
 
         GridBagConstraints buttonConstraints = new GridBagConstraints();
-        buttonConstraints.gridx = 1; buttonConstraints.gridy = 2;
+        buttonConstraints.gridx = 1; buttonConstraints.gridy = 3;
         buttonConstraints.insets = new Insets(0, 0, 7, 0);
         panel.add(searchButton, buttonConstraints);
 
         GridBagConstraints statusConstraints = new GridBagConstraints();
-        statusConstraints.gridx = 0; statusConstraints.gridy = 3;
+        statusConstraints.gridx = 0; statusConstraints.gridy = 4;
         statusConstraints.gridwidth = 2; statusConstraints.anchor = GridBagConstraints.WEST;
         statusLabel.setForeground(UiTheme.MUTED);
         panel.add(statusLabel, statusConstraints);
@@ -231,7 +239,7 @@ public final class SearchView extends JPanel {
         filters.add(sortOrder);
         GridBagConstraints filterConstraints = new GridBagConstraints();
         filterConstraints.gridx = 0;
-        filterConstraints.gridy = 4;
+        filterConstraints.gridy = 5;
         filterConstraints.gridwidth = 2;
         filterConstraints.anchor = GridBagConstraints.WEST;
         filterConstraints.insets = new Insets(8, 0, 0, 0);
@@ -461,7 +469,7 @@ public final class SearchView extends JPanel {
             heading.setForeground(UiTheme.ACCENT);
             heading.setAlignmentX(LEFT_ALIGNMENT);
             resultsPanel.add(heading);
-            resultsPanel.add(Box.createVerticalStrut(7));
+            resultsPanel.add(Box.createVerticalStrut(12));
         } else if (!allRecipes.isEmpty()) {
             JLabel emptyState = new JLabel("No recipes match these filters.");
             emptyState.setForeground(UiTheme.MUTED);
@@ -470,7 +478,7 @@ public final class SearchView extends JPanel {
         }
         for (RecipeSummary recipe : recipes) {
             resultsPanel.add(buildResultRow(recipe));
-            resultsPanel.add(Box.createVerticalStrut(7));
+            resultsPanel.add(Box.createVerticalStrut(12));
         }
         resultsPanel.revalidate();
         resultsPanel.repaint();
@@ -561,7 +569,6 @@ public final class SearchView extends JPanel {
         JPanel text = new JPanel();
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
         text.setOpaque(false);
-        text.setOpaque(false);
         JLabel name = new JLabel(recipe.getName());
         name.setFont(name.getFont().deriveFont(Font.BOLD, 14f));
         String category = recipe.getCategory();
@@ -579,7 +586,7 @@ public final class SearchView extends JPanel {
         actions.setOpaque(false);
         JLabel photo = new JLabel("Photo", SwingConstants.CENTER);
         photo.setPreferredSize(new Dimension(72, 54));
-        photo.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
+        photo.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER, 1, true));
         photo.setForeground(UiTheme.MUTED);
         actions.add(photo);
 

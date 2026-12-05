@@ -6,8 +6,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.io.Serial;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -49,7 +50,7 @@ public final class DateSelectorPanel extends JPanel {
         this.weekChangeListener = Objects.requireNonNull(
                 weekChangeListener, "weekChangeListener");
 
-        setLayout(new BorderLayout(16, 0));
+        setLayout(new GridBagLayout());
         setOpaque(false);
         UiTheme.styleSecondaryButton(previousButton);
         UiTheme.styleSecondaryButton(nextButton);
@@ -57,16 +58,27 @@ public final class DateSelectorPanel extends JPanel {
         weekLabel.setForeground(UiTheme.INK);
         weekLabel.setFont(weekLabel.getFont().deriveFont(java.awt.Font.BOLD, 14f));
 
+        JPanel leftButtons =
+                new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        leftButtons.setOpaque(false);
+        leftButtons.add(previousButton);
+
         JPanel rightButtons =
                 new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-
         rightButtons.setOpaque(false);
         rightButtons.add(reloadButton);
         rightButtons.add(nextButton);
 
-        add(previousButton, BorderLayout.WEST);
-        add(weekLabel, BorderLayout.CENTER);
-        add(rightButtons, BorderLayout.EAST);
+        GridBagConstraints column = new GridBagConstraints();
+        column.gridy = 0;
+        column.weightx = 1;
+        column.fill = GridBagConstraints.HORIZONTAL;
+        column.gridx = 0;
+        add(leftButtons, column);
+        column.gridx = 1;
+        add(weekLabel, column);
+        column.gridx = 2;
+        add(rightButtons, column);
 
         previousButton.addActionListener(
                 event -> changeWeek(weekStart.minusWeeks(1)));

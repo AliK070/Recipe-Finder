@@ -27,6 +27,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -140,7 +141,15 @@ public final class PreferencesView extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         JLabel title = new JLabel("Food preferences");
         UiTheme.styleHeading(title);
-        add(title, BorderLayout.NORTH);
+        JLabel subtitle = new JLabel("Choose what to include or avoid in your meal ideas.");
+        subtitle.setForeground(UiTheme.MUTED);
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        heading.add(title);
+        heading.add(Box.createVerticalStrut(3));
+        heading.add(subtitle);
+        add(heading, BorderLayout.NORTH);
 
         JPanel form = new JPanel();
         form.setOpaque(false);
@@ -155,6 +164,7 @@ public final class PreferencesView extends JPanel {
         JScrollPane formScroll = new JScrollPane(form);
         formScroll.setBorder(BorderFactory.createEmptyBorder());
         formScroll.getViewport().setBackground(UiTheme.PAGE);
+        formScroll.getVerticalScrollBar().setUnitIncrement(16);
         add(formScroll, BorderLayout.CENTER);
 
         JButton loadButton = new JButton("Load saved preferences");
@@ -369,7 +379,7 @@ public final class PreferencesView extends JPanel {
 
     private static void styleSection(JPanel panel, String title) {
         TitledBorder titleBorder = BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(UiTheme.BORDER), title);
+                BorderFactory.createLineBorder(UiTheme.BORDER, 1, true), title);
         titleBorder.setTitleColor(UiTheme.ACCENT_DARK);
         titleBorder.setTitleFont(new Font(Font.DIALOG, Font.BOLD, 13));
         panel.setBackground(UiTheme.SURFACE);
@@ -393,7 +403,7 @@ public final class PreferencesView extends JPanel {
                 selected ? Font.BOLD : Font.PLAIN));
         choice.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(
-                        selected ? UiTheme.ACCENT : UiTheme.BORDER),
+                        selected ? UiTheme.ACCENT : UiTheme.BORDER, 1, true),
                 BorderFactory.createEmptyBorder(6, 8, 6, 8)));
     }
 
@@ -464,7 +474,7 @@ public final class PreferencesView extends JPanel {
             JPanel chip = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
             chip.setBackground(UiTheme.SURFACE);
             chip.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(UiTheme.BORDER),
+                    BorderFactory.createLineBorder(UiTheme.BORDER, 1, true),
                     BorderFactory.createEmptyBorder(2, 5, 2, 3)));
             chip.add(new JLabel(ingredient));
             JButton remove = new JButton("×");

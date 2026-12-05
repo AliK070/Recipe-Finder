@@ -19,6 +19,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.JFormattedTextField;
 
@@ -104,6 +105,12 @@ public final class WeeklyPlannerView extends JPanel
 
         JLabel title = new JLabel("Weekly dinner schedule");
         UiTheme.styleHeading(title);
+        title.setHorizontalAlignment(SwingConstants.CENTER);
+        title.setAlignmentX(CENTER_ALIGNMENT);
+        JLabel subtitle = new JLabel("Plan dinners for the week using your saved recipes.");
+        subtitle.setForeground(UiTheme.MUTED);
+        subtitle.setHorizontalAlignment(SwingConstants.CENTER);
+        subtitle.setAlignmentX(CENTER_ALIGNMENT);
 
         weekSelector = new DateSelectorPanel(initialWeek, monday -> {
             selectedDate = monday;
@@ -112,10 +119,14 @@ public final class WeeklyPlannerView extends JPanel
 
         selectedDate = weekSelector.getWeekStart();
 
-        JPanel heading = new JPanel(new BorderLayout(0, 16));
+        JPanel heading = new JPanel();
         heading.setOpaque(false);
-        heading.add(title, BorderLayout.NORTH);
-        heading.add(weekSelector, BorderLayout.SOUTH);
+        heading.setLayout(new javax.swing.BoxLayout(heading, javax.swing.BoxLayout.Y_AXIS));
+        heading.add(title);
+        heading.add(javax.swing.Box.createVerticalStrut(3));
+        heading.add(subtitle);
+        heading.add(javax.swing.Box.createVerticalStrut(14));
+        heading.add(weekSelector);
 
         JPanel calendar = new JPanel(new GridLayout(1, 7, 10, 0));
         calendar.setOpaque(false);
@@ -281,6 +292,8 @@ public final class WeeklyPlannerView extends JPanel
                 new JPanel(new GridLayout(2, 1, 0, 4));
 
         editorHeading.setOpaque(false);
+        selectedDateLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        favoritesStatusLabel.setHorizontalAlignment(SwingConstants.CENTER);
         editorHeading.add(selectedDateLabel);
         editorHeading.add(favoritesStatusLabel);
 

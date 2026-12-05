@@ -31,6 +31,7 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.SwingConstants;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -88,6 +89,12 @@ public final class FavoritesView extends JPanel {
         sortOrder.setBackground(UiTheme.SURFACE);
         JLabel title = new JLabel("Saved recipes");
         UiTheme.styleHeading(title);
+        title.setHorizontalAlignment(SwingConstants.CENTER);
+        title.setAlignmentX(CENTER_ALIGNMENT);
+        JLabel subtitle = new JLabel("Browse and manage recipes you have saved.");
+        subtitle.setForeground(UiTheme.MUTED);
+        subtitle.setHorizontalAlignment(SwingConstants.CENTER);
+        subtitle.setAlignmentX(CENTER_ALIGNMENT);
 
         JPanel searchRow = new JPanel(new BorderLayout(6, 4));
         searchRow.add(new JLabel("Search saved recipes"), BorderLayout.NORTH);
@@ -101,7 +108,10 @@ public final class FavoritesView extends JPanel {
         filters.add(sortOrder);
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+        top.setOpaque(false);
         top.add(title);
+        top.add(Box.createVerticalStrut(3));
+        top.add(subtitle);
         top.add(Box.createVerticalStrut(8));
         top.add(searchRow);
         top.add(Box.createVerticalStrut(8));

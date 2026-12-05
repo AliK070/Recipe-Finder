@@ -16,6 +16,7 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Font;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.HashMap;
@@ -50,7 +51,15 @@ public final class ForYouView extends JPanel implements PropertyChangeListener, 
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         JLabel title = new JLabel("For You");
         UiTheme.styleHeading(title);
-        add(title, BorderLayout.NORTH);
+        JLabel subtitle = new JLabel("Personalized ideas based on your food preferences.");
+        subtitle.setForeground(UiTheme.MUTED);
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        heading.add(title);
+        heading.add(Box.createVerticalStrut(3));
+        heading.add(subtitle);
+        add(heading, BorderLayout.NORTH);
         resultsPanel.setLayout(new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
         resultsPanel.setOpaque(false);
         JScrollPane scrollPane = new JScrollPane(resultsPanel);
@@ -146,17 +155,18 @@ public final class ForYouView extends JPanel implements PropertyChangeListener, 
         for (RecommendedRecipe recommendation : viewModel.getRecommendations()) {
             RecipeSummary summary = new RecipeSummary(recommendation.key(), recommendation.name(),
                     recommendation.category(), recommendation.cuisine(), recommendation.thumbnailUrl());
-            JLabel reason = new JLabel(recommendation.reason());
-            reason.setForeground(UiTheme.MUTED);
+            JLabel reason = new JLabel("Preference match: " + recommendation.reason());
+            reason.setFont(reason.getFont().deriveFont(Font.BOLD, 12f));
+            reason.setForeground(UiTheme.ACCENT_DARK);
             reason.setAlignmentX(LEFT_ALIGNMENT);
             resultsPanel.add(reason);
-            resultsPanel.add(Box.createVerticalStrut(4));
+            resultsPanel.add(Box.createVerticalStrut(8));
             RecipeCardPanel card = new RecipeCardPanel(summary,
                     favoriteKeys.contains(recommendation.key()), onOpenDetails, onToggleFavorite);
             card.setFavoriteActionEnabled(favoriteActionsEnabled);
             cards.put(recommendation.key(), card);
             resultsPanel.add(card);
-            resultsPanel.add(Box.createVerticalStrut(10));
+            resultsPanel.add(Box.createVerticalStrut(16));
         }
         resultsPanel.revalidate();
         resultsPanel.repaint();

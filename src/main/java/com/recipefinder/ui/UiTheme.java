@@ -1,16 +1,26 @@
 package com.recipefinder.ui;
 
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Insets;
+import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.UIManager;
+import javax.swing.border.AbstractBorder;
+import javax.swing.plaf.basic.BasicButtonUI;
 
 /** Shared colors and component styling for the Swing interface. */
 public final class UiTheme {
+    private static final int BUTTON_ARC = 18;
+
     public static final Color PAGE = new Color(246, 248, 244);
     public static final Color SURFACE = Color.WHITE;
     public static final Color INK = new Color(37, 54, 48);
@@ -57,7 +67,7 @@ public final class UiTheme {
     public static void styleCard(JPanel panel) {
         panel.setBackground(SURFACE);
         panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
+                BorderFactory.createLineBorder(BORDER, 1, true),
                 BorderFactory.createEmptyBorder(12, 14, 12, 14)));
     }
 
@@ -71,28 +81,78 @@ public final class UiTheme {
         field.setForeground(INK);
         field.setCaretColor(ACCENT);
         field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
+                BorderFactory.createLineBorder(BORDER, 1, true),
                 BorderFactory.createEmptyBorder(7, 9, 7, 9)));
     }
 
     public static void stylePrimaryButton(JButton button) {
         button.setBackground(ACCENT);
         button.setForeground(Color.WHITE);
-        button.setOpaque(true);
-        button.setContentAreaFilled(true);
-        button.setBorderPainted(false);
+        button.setUI(new RoundedButtonUI());
+        button.setOpaque(false);
+        button.setContentAreaFilled(false);
+        button.setBorderPainted(true);
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createEmptyBorder(9, 16, 9, 16));
+        button.setBorder(BorderFactory.createCompoundBorder(
+                new RoundedButtonBorder(ACCENT_DARK),
+                BorderFactory.createEmptyBorder(8, 15, 8, 15)));
     }
 
     public static void styleSecondaryButton(JButton button) {
         button.setBackground(SURFACE);
         button.setForeground(ACCENT_DARK);
-        button.setOpaque(true);
-        button.setContentAreaFilled(true);
+        button.setUI(new RoundedButtonUI());
+        button.setOpaque(false);
+        button.setContentAreaFilled(false);
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
+                new RoundedButtonBorder(BORDER),
                 BorderFactory.createEmptyBorder(7, 12, 7, 12)));
+    }
+
+    private static final class RoundedButtonUI extends BasicButtonUI {
+        @Override
+        public void paint(Graphics graphics, JComponent component) {
+            JButton button = (JButton) component;
+            Graphics2D graphics2D = (Graphics2D) graphics.create();
+            graphics2D.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            Color background = button.getBackground();
+            if (button.getModel().isPressed() && button.getModel().isEnabled()) {
+                background = background.darker();
+            }
+            graphics2D.setColor(background);
+            graphics2D.fillRoundRect(0, 0, button.getWidth() - 1, button.getHeight() - 1,
+                    BUTTON_ARC, BUTTON_ARC);
+            graphics2D.dispose();
+            super.paint(graphics, component);
+        }
+    }
+
+    private static final class RoundedButtonBorder extends AbstractBorder {
+        private final Color color;
+
+        private RoundedButtonBorder(Color color) {
+            this.color = color;
+        }
+
+        @Override
+        public Insets getBorderInsets(Component component, Insets insets) {
+            insets.set(1, 1, 1, 1);
+            return insets;
+        }
+
+        @Override
+        public void paintBorder(Component component, Graphics graphics,
+                                int x, int y, int width, int height) {
+            Graphics2D graphics2D = (Graphics2D) graphics.create();
+            graphics2D.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics2D.setColor(color);
+            graphics2D.drawRoundRect(x, y, width - 1, height - 1, BUTTON_ARC, BUTTON_ARC);
+            graphics2D.dispose();
+        }
     }
 }

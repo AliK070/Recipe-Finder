@@ -143,7 +143,7 @@ public final class MealSlotPanel extends JPanel {
 
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(
-                        selected ? ACCENT : NORMAL_BORDER, 2),
+                        selected ? ACCENT : NORMAL_BORDER, 2, true),
                 BorderFactory.createEmptyBorder(12, 10, 12, 10)));
 
         selectButton.setText(

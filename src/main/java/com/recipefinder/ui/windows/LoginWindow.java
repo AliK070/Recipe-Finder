@@ -53,8 +53,8 @@ public final class LoginWindow extends JFrame {
         content.add(welcome, BorderLayout.NORTH);
         content.add(accountTabs, BorderLayout.CENTER);
         content.add(registrationMessage, BorderLayout.SOUTH);
-        setMinimumSize(new java.awt.Dimension(500, 480));
-        setSize(560, 520);
+        setMinimumSize(new java.awt.Dimension(540, 500));
+        setSize(620, 560);
         setLocationRelativeTo(null);
     }
 }

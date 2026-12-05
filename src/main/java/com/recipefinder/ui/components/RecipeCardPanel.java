@@ -52,7 +52,7 @@ public final class RecipeCardPanel extends JPanel {
         actions.setOpaque(false);
         JLabel photo = new JLabel("Photo", SwingConstants.CENTER);
         photo.setPreferredSize(new Dimension(72, 54));
-        photo.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
+        photo.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER, 1, true));
         photo.setBackground(UiTheme.PAGE);
         photo.setForeground(UiTheme.MUTED);
         actions.add(photo);
