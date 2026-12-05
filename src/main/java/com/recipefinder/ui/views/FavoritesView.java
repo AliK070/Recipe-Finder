@@ -84,9 +84,9 @@ public final class FavoritesView extends JPanel {
         UiTheme.stylePage(this);
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         UiTheme.styleInput(searchField);
-        categoryFilter.setBackground(UiTheme.SURFACE);
-        cuisineFilter.setBackground(UiTheme.SURFACE);
-        sortOrder.setBackground(UiTheme.SURFACE);
+        UiTheme.styleComboBox(categoryFilter);
+        UiTheme.styleComboBox(cuisineFilter);
+        UiTheme.styleComboBox(sortOrder);
         JLabel title = new JLabel("Saved recipes");
         UiTheme.styleHeading(title);
         title.setHorizontalAlignment(SwingConstants.CENTER);

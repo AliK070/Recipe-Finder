@@ -1,33 +1,6 @@
 
 package com.recipefinder.ui.windows;
 
-import com.recipefinder.interface_adapters.controllers.LogoutController;
-import com.recipefinder.interface_adapters.presenters.LogoutPresenter;
-import com.recipefinder.interface_adapters.viewmodels.LogoutViewModel;
-import com.recipefinder.entities.UserId;
-import com.recipefinder.entities.RecipeSummary;
-import com.recipefinder.entities.RecipeKey;
-
-import com.recipefinder.ui.AppBuilder;
-import com.recipefinder.ui.UiTheme;
-import com.recipefinder.ui.navigation.ViewNavigator;
-import com.recipefinder.ui.weekly.WeeklyPlannerFactory;
-import com.recipefinder.ui.weekly.WeeklyPlannerFeature;
-import com.recipefinder.ui.views.FavoritesView;
-import com.recipefinder.ui.views.ForYouView;
-import com.recipefinder.ui.views.PreferencesView;
-import com.recipefinder.ui.views.RecipeDetailsView;
-import com.recipefinder.ui.views.SearchView;
-import com.recipefinder.ui.views.WeeklyPlannerView;
-
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.WindowConstants;
-import javax.swing.SwingWorker;
-
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.FlowLayout;
@@ -37,6 +10,30 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingWorker;
+import javax.swing.WindowConstants;
+
+import com.recipefinder.entities.RecipeSummary;
+import com.recipefinder.entities.UserId;
+import com.recipefinder.interface_adapters.controllers.LogoutController;
+import com.recipefinder.interface_adapters.presenters.LogoutPresenter;
+import com.recipefinder.interface_adapters.viewmodels.LogoutViewModel;
+import com.recipefinder.ui.AppBuilder;
+import com.recipefinder.ui.UiTheme;
+import com.recipefinder.ui.navigation.ViewNavigator;
+import com.recipefinder.ui.views.FavoritesView;
+import com.recipefinder.ui.views.ForYouView;
+import com.recipefinder.ui.views.PreferencesView;
+import com.recipefinder.ui.views.RecipeDetailsView;
+import com.recipefinder.ui.views.SearchView;
+import com.recipefinder.ui.weekly.WeeklyPlannerFactory;
+import com.recipefinder.ui.weekly.WeeklyPlannerFeature;
 
 /**
  * Main application window shown after a user logs in.
@@ -205,8 +202,8 @@ public final class MainWindow extends JFrame {
         add(header, BorderLayout.NORTH);
         add(container, BorderLayout.CENTER);
 
-        setMinimumSize(new java.awt.Dimension(1100, 700));
-        setSize(1180, 760);
+        setMinimumSize(new java.awt.Dimension(1140, 740));
+        setSize(1080, 850);
         setLocationRelativeTo(null);
         addWindowListener(new WindowAdapter() {
             @Override

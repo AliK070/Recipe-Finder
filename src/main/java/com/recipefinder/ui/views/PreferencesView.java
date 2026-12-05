@@ -129,7 +129,7 @@ public final class PreferencesView extends JPanel {
         UiTheme.styleInput(ingredientSearchField);
         UiTheme.styleInput(cuisineSearchField);
         UiTheme.styleInput(categorySearchField);
-        dietaryTypeBox.setBackground(UiTheme.SURFACE);
+        UiTheme.styleComboBox(dietaryTypeBox);
         ingredientSearchField.setToolTipText("Search ingredients");
         ingredientSearchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent event) { updateIngredientSuggestions(); }

@@ -99,19 +99,35 @@ public final class LoginView extends JPanel {
         form.add(Box.createVerticalStrut(12));
 
         messageLabel.setForeground(UiTheme.MUTED);
-        form.add(messageLabel);
         add(form, BorderLayout.CENTER);
+        messageLabel.setBorder(BorderFactory.createEmptyBorder(8, 2, 0, 2));
+        add(messageLabel, BorderLayout.SOUTH);
 
         usernameField.addActionListener(event -> passwordField.requestFocusInWindow());
         passwordField.addActionListener(event -> submitLogin());
     }
 
     private void submitLogin() {
+        String username = usernameField.getText().trim();
+        if (username.isEmpty()) {
+            showError("Enter your username.");
+            usernameField.requestFocusInWindow();
+            return;
+        }
+
         char[] passwordCharacters = passwordField.getPassword();
+        boolean passwordIsBlank = passwordCharacters.length == 0
+                || new String(passwordCharacters).isBlank();
+        if (passwordIsBlank) {
+            Arrays.fill(passwordCharacters, '\0');
+            showError("Enter your password.");
+            passwordField.requestFocusInWindow();
+            return;
+        }
+
         String password = new String(passwordCharacters);
         Arrays.fill(passwordCharacters, '\0');
-
-        controller.login(usernameField.getText(), password);
+        controller.login(username, password);
         passwordField.setText("");
         showPassword.setSelected(false);
         passwordField.setEchoChar(passwordEchoChar);
@@ -122,5 +138,10 @@ public final class LoginView extends JPanel {
         if (viewModel.success() && viewModel.userId() != null) {
             onLoginSuccess.accept(viewModel.userId());
         }
+    }
+
+    private void showError(String message) {
+        messageLabel.setText(message);
+        messageLabel.setForeground(UiTheme.ERROR);
     }
 }

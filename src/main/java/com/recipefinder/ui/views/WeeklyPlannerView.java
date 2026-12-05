@@ -102,6 +102,7 @@ public final class WeeklyPlannerView extends JPanel
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         setBackground(UiTheme.PAGE);
         setPreferredSize(new Dimension(1140, 620));
+        UiTheme.styleComboBox(recipePicker);
 
         JLabel title = new JLabel("Weekly dinner schedule");
         UiTheme.styleHeading(title);

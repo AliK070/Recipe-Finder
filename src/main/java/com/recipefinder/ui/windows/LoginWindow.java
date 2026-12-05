@@ -1,17 +1,19 @@
 package com.recipefinder.ui.windows;
 
-import com.recipefinder.ui.UiTheme;
-import com.recipefinder.ui.views.LoginView;
-import com.recipefinder.ui.views.RegisterView;
 import java.awt.BorderLayout;
 import java.awt.Font;
 import java.util.Objects;
+
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
+
+import com.recipefinder.ui.UiTheme;
+import com.recipefinder.ui.views.LoginView;
+import com.recipefinder.ui.views.RegisterView;
 
 /** Window that lets users log in or create an account. */
 public final class LoginWindow extends JFrame {
@@ -54,7 +56,7 @@ public final class LoginWindow extends JFrame {
         content.add(accountTabs, BorderLayout.CENTER);
         content.add(registrationMessage, BorderLayout.SOUTH);
         setMinimumSize(new java.awt.Dimension(540, 500));
-        setSize(620, 560);
+        setSize(620, 650);
         setLocationRelativeTo(null);
     }
 }
