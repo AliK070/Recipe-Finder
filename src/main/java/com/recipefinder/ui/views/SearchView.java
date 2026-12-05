@@ -1,6 +1,7 @@
 package com.recipefinder.ui.views;
 
 import com.recipefinder.entities.RecipeSummary;
+import com.recipefinder.entities.RecipeKey;
 import com.recipefinder.interface_adapters.controllers.SearchRecipesController;
 import com.recipefinder.interface_adapters.viewmodels.SearchViewModel;
 
@@ -17,6 +18,12 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.Timer;
+import javax.swing.ImageIcon;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -29,7 +36,11 @@ import java.awt.Image;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -40,10 +51,12 @@ public final class SearchView extends JPanel {
     private static final String RELEVANCE = "Relevance";
     private static final String NAME_ASCENDING = "Name A-Z";
     private static final String NAME_DESCENDING = "Name Z-A";
+    private static final int LIVE_SEARCH_DELAY_MS = 350;
 
     private final SearchViewModel viewModel;
     private final SearchRecipesController controller;
     private final Consumer<RecipeSummary> onOpenDetails;
+    private final Consumer<RecipeSummary> onToggleFavorite;
     private final JTextField searchField = new JTextField();
     private final JComboBox<String> categoryFilter = new JComboBox<>();
     private final JComboBox<String> cuisineFilter = new JComboBox<>();
@@ -51,18 +64,40 @@ public final class SearchView extends JPanel {
             new String[]{RELEVANCE, NAME_ASCENDING, NAME_DESCENDING});
     private final JPanel resultsPanel = new JPanel();
     private final JLabel statusLabel = new JLabel("Enter a recipe name or part of a name to search.");
+    private final Map<String, ImageIcon> thumbnailCache = new HashMap<>();
+    private final Set<String> unavailableThumbnails = new HashSet<>();
+    private final Map<String, List<JLabel>> pendingThumbnailLabels = new HashMap<>();
+    private final Map<RecipeKey, JButton> favoriteButtons = new HashMap<>();
+    private Set<RecipeKey> favoriteKeys = Set.of();
+    private String favoriteActionMessage = "";
+    private boolean favoriteActionFailed;
+    private boolean favoriteActionsEnabled = true;
+    private final Timer liveSearchTimer = new Timer(
+            LIVE_SEARCH_DELAY_MS, event -> submitLatestQuery());
+    private String latestQuery = "";
+    private String activeQuery = "";
+    private String pendingQuery;
+    private boolean searchRunning;
     private boolean updatingFilters;
+    private boolean filterOptionsUpdatePending;
 
     public SearchView(SearchRecipesController controller, SearchViewModel viewModel) {
-        this(controller, viewModel, null);
+        this(controller, viewModel, null, null);
     }
 
     public SearchView(SearchRecipesController controller, SearchViewModel viewModel,
                       Consumer<RecipeSummary> onOpenDetails) {
+        this(controller, viewModel, onOpenDetails, null);
+    }
+
+    public SearchView(SearchRecipesController controller, SearchViewModel viewModel,
+                      Consumer<RecipeSummary> onOpenDetails,
+                      Consumer<RecipeSummary> onToggleFavorite) {
         super(new BorderLayout(12, 12));
         this.controller = controller;
         this.viewModel = viewModel;
         this.onOpenDetails = onOpenDetails;
+        this.onToggleFavorite = onToggleFavorite;
 
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         add(buildSearchPanel(), BorderLayout.NORTH);
@@ -81,11 +116,47 @@ public final class SearchView extends JPanel {
             if (!updatingFilters) renderResults();
         });
         sortOrder.addActionListener(event -> renderResults());
+        PopupMenuListener filterPopupListener = new PopupMenuListener() {
+            @Override
+            public void popupMenuWillBecomeVisible(PopupMenuEvent event) {
+                // Keep the current option model stable while the user is choosing.
+            }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent event) {
+                refreshDeferredFilterOptions();
+            }
+
+            @Override
+            public void popupMenuCanceled(PopupMenuEvent event) {
+                refreshDeferredFilterOptions();
+            }
+        };
+        categoryFilter.addPopupMenuListener(filterPopupListener);
+        cuisineFilter.addPopupMenuListener(filterPopupListener);
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) {
+                scheduleLiveSearch();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) {
+                scheduleLiveSearch();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) {
+                scheduleLiveSearch();
+            }
+        });
         viewModel.addPropertyChangeListener(event -> {
             Runnable update = () -> {
                 String property = event.getPropertyName();
                 if (SearchViewModel.RESULTS.equals(property)) {
-                    updateFilterOptions();
+                    if (Objects.equals(viewModel.getQuery(), latestQuery)) {
+                        updateFilterOptions();
+                    }
                     renderResults();
                 }
                 if (SearchViewModel.ERROR_MESSAGE.equals(property)) renderStatus();
@@ -169,7 +240,131 @@ public final class SearchView extends JPanel {
     }
 
     public void search() {
-        String query = searchField.getText();
+        latestQuery = searchField.getText().trim();
+        liveSearchTimer.stop();
+        if (searchRunning) {
+            pendingQuery = latestQuery;
+            renderResults();
+            renderStatus();
+            return;
+        }
+        if (latestQuery.isEmpty()) {
+            clearSearchState();
+            return;
+        }
+        pendingQuery = null;
+        startSearch(latestQuery);
+    }
+
+    /** Sets the current account's saved recipe keys and refreshes visible controls. */
+    public void setFavoriteKeys(Set<RecipeKey> favoriteKeys) {
+        this.favoriteKeys = Set.copyOf(Objects.requireNonNull(favoriteKeys, "favoriteKeys"));
+        favoriteActionMessage = "";
+        favoriteActionFailed = false;
+        onUiThread(() -> {
+            if (Objects.equals(viewModel.getQuery(), latestQuery)) {
+                renderResults();
+            }
+            setFavoriteActionsEnabled(favoriteActionsEnabled);
+            renderStatus();
+        });
+    }
+
+    public boolean isFavorite(RecipeKey recipeKey) {
+        return favoriteKeys.contains(recipeKey);
+    }
+
+    public void updateFavorite(RecipeKey recipeKey, boolean favorite) {
+        Objects.requireNonNull(recipeKey, "recipeKey");
+        Set<RecipeKey> updated = new HashSet<>(favoriteKeys);
+        if (favorite) {
+            updated.add(recipeKey);
+        } else {
+            updated.remove(recipeKey);
+        }
+        favoriteKeys = Set.copyOf(updated);
+        onUiThread(() -> {
+            JButton button = favoriteButtons.get(recipeKey);
+            if (button != null) {
+                setFavoriteButtonText(button, favorite);
+            }
+        });
+    }
+
+    public void setFavoriteActionsEnabled(boolean enabled) {
+        favoriteActionsEnabled = enabled;
+        onUiThread(() -> favoriteButtons.values().forEach(button -> button.setEnabled(enabled)));
+    }
+
+    public void showFavoriteLoadError(String message) {
+        favoriteActionsEnabled = false;
+        favoriteActionFailed = true;
+        favoriteActionMessage = message == null || message.isBlank()
+                ? "Could not load saved status. Favorite controls are disabled."
+                : message + " Favorite controls are disabled until saved status loads.";
+        onUiThread(() -> {
+            favoriteButtons.values().forEach(button -> button.setEnabled(false));
+            renderStatus();
+        });
+    }
+
+    public void showFavoriteActionMessage(String message, boolean error) {
+        favoriteActionMessage = message == null || message.isBlank()
+                ? "Could not update saved recipes. Please try again."
+                : message;
+        favoriteActionFailed = error;
+        onUiThread(this::renderStatus);
+    }
+
+    private static void onUiThread(Runnable update) {
+        if (SwingUtilities.isEventDispatchThread()) update.run();
+        else SwingUtilities.invokeLater(update);
+    }
+
+    private void scheduleLiveSearch() {
+        latestQuery = searchField.getText().trim();
+        viewModel.setErrorMessage("");
+
+        if (searchRunning) {
+            pendingQuery = latestQuery;
+        }
+
+        if (latestQuery.isEmpty()) {
+            liveSearchTimer.stop();
+            if (!searchRunning) {
+                clearSearchState();
+            } else {
+                renderResults();
+                renderStatus();
+            }
+            return;
+        }
+
+        liveSearchTimer.restart();
+        renderResults();
+        renderStatus();
+    }
+
+    private void submitLatestQuery() {
+        if (latestQuery.isEmpty()) {
+            if (!searchRunning) {
+                clearSearchState();
+            } else {
+                pendingQuery = "";
+            }
+            return;
+        }
+        if (searchRunning) {
+            pendingQuery = latestQuery;
+            return;
+        }
+        pendingQuery = null;
+        startSearch(latestQuery);
+    }
+
+    private void startSearch(String query) {
+        activeQuery = query;
+        searchRunning = true;
         viewModel.setLoading(true);
         viewModel.setErrorMessage("");
         new SwingWorker<Void, Void>() {
@@ -178,11 +373,64 @@ public final class SearchView extends JPanel {
                 controller.execute(query);
                 return null;
             }
+
+            @Override
+            protected void done() {
+                searchRunning = false;
+
+                if (pendingQuery != null) {
+                    String nextQuery = pendingQuery;
+                    pendingQuery = null;
+                    if (!nextQuery.equals(activeQuery)) {
+                        if (liveSearchTimer.isRunning()) {
+                            pendingQuery = nextQuery;
+                        } else if (nextQuery.isEmpty()) {
+                            clearSearchState();
+                        } else {
+                            startSearch(nextQuery);
+                        }
+                        return;
+                    }
+                }
+
+                if (!Objects.equals(activeQuery, latestQuery)) {
+                    if (latestQuery.isEmpty()) {
+                        clearSearchState();
+                    } else if (!liveSearchTimer.isRunning()) {
+                        startSearch(latestQuery);
+                    }
+                    return;
+                }
+                renderResults();
+                renderStatus();
+            }
         }.execute();
     }
 
+    private void clearSearchState() {
+        latestQuery = "";
+        pendingQuery = null;
+        viewModel.setQuery("");
+        viewModel.setResults(List.of());
+        viewModel.setErrorMessage("");
+        viewModel.setLoading(false);
+        updateFilterOptions();
+        renderResults();
+        renderStatus();
+    }
+
     private void renderStatus() {
-        if (viewModel.isLoading()) {
+        if (!favoriteActionMessage.isBlank()) {
+            statusLabel.setText(favoriteActionMessage);
+            statusLabel.setForeground(favoriteActionFailed
+                    ? new Color(170, 78, 55)
+                    : new Color(95, 110, 120));
+        } else if (latestQuery.isEmpty()) {
+            statusLabel.setText("Enter a recipe name or part of a name to search.");
+            statusLabel.setForeground(new Color(95, 110, 120));
+        } else if (searchRunning || liveSearchTimer.isRunning()
+                || !Objects.equals(viewModel.getQuery(), latestQuery)
+                || viewModel.isLoading()) {
             statusLabel.setText("Searching...");
             statusLabel.setForeground(new Color(95, 110, 120));
         } else if (!viewModel.getErrorMessage().isBlank()) {
@@ -199,6 +447,12 @@ public final class SearchView extends JPanel {
 
     private void renderResults() {
         resultsPanel.removeAll();
+        favoriteButtons.clear();
+        if (latestQuery.isEmpty() || !Objects.equals(viewModel.getQuery(), latestQuery)) {
+            resultsPanel.revalidate();
+            resultsPanel.repaint();
+            return;
+        }
         List<RecipeSummary> allRecipes = viewModel.getResults();
         List<RecipeSummary> recipes = getFilteredResults(allRecipes);
         if (!recipes.isEmpty()) {
@@ -245,6 +499,12 @@ public final class SearchView extends JPanel {
     }
 
     private void updateFilterOptions() {
+        if (categoryFilter.isPopupVisible() || cuisineFilter.isPopupVisible()) {
+            filterOptionsUpdatePending = true;
+            return;
+        }
+
+        filterOptionsUpdatePending = false;
         updatingFilters = true;
         try {
             String selectedCategory = (String) categoryFilter.getSelectedItem();
@@ -264,6 +524,17 @@ public final class SearchView extends JPanel {
         } finally {
             updatingFilters = false;
         }
+    }
+
+    private void refreshDeferredFilterOptions() {
+        SwingUtilities.invokeLater(() -> {
+            if (filterOptionsUpdatePending
+                    && !categoryFilter.isPopupVisible()
+                    && !cuisineFilter.isPopupVisible()) {
+                updateFilterOptions();
+                renderResults();
+            }
+        });
     }
 
     private DefaultComboBoxModel<String> createFilterModel(String allLabel, Set<String> options,
@@ -313,6 +584,21 @@ public final class SearchView extends JPanel {
         photo.setForeground(new Color(95, 110, 120));
         actions.add(photo);
 
+        if (onToggleFavorite != null) {
+            JButton favorite = new JButton();
+            favorite.setBackground(new Color(53, 123, 112));
+            favorite.setForeground(Color.WHITE);
+            favorite.setOpaque(true);
+            favorite.setContentAreaFilled(true);
+            favorite.setBorderPainted(false);
+            favorite.setFocusPainted(false);
+            setFavoriteButtonText(favorite, favoriteKeys.contains(recipe.getKey()));
+            favorite.setEnabled(favoriteActionsEnabled);
+            favorite.addActionListener(event -> onToggleFavorite.accept(recipe));
+            favoriteButtons.put(recipe.getKey(), favorite);
+            actions.add(favorite);
+        }
+
         JButton open = new JButton("Open details");
         open.setBackground(new Color(53, 123, 112));
         open.setForeground(Color.WHITE);
@@ -330,16 +616,47 @@ public final class SearchView extends JPanel {
         return row;
     }
 
+    private static void setFavoriteButtonText(JButton button, boolean favorite) {
+        button.setText(favorite ? "♥ Saved" : "♡ Save");
+        button.setToolTipText(favorite ? "Remove from Favorites" : "Save to Favorites");
+    }
+
     private void loadImage(JLabel target, String url) {
         if (url == null || url.isBlank()) {
             target.setText("No photo");
             return;
         }
-        new SwingWorker<Image, Void>() {
+        String imageUrl = url.trim();
+        ImageIcon cachedImage = thumbnailCache.get(imageUrl);
+        if (cachedImage != null) {
+            showThumbnail(target, cachedImage);
+            return;
+        }
+        if (unavailableThumbnails.contains(imageUrl)) {
+            target.setText("No photo");
+            return;
+        }
+
+        List<JLabel> waitingLabels = pendingThumbnailLabels.get(imageUrl);
+        if (waitingLabels != null) {
+            waitingLabels.add(target);
+            return;
+        }
+
+        List<JLabel> labelsForRequest = new ArrayList<>();
+        labelsForRequest.add(target);
+        pendingThumbnailLabels.put(imageUrl, labelsForRequest);
+
+        new SwingWorker<ImageIcon, Void>() {
             @Override
-            protected Image doInBackground() {
+            protected ImageIcon doInBackground() {
                 try {
-                    return javax.imageio.ImageIO.read(URI.create(url).toURL());
+                    Image image = javax.imageio.ImageIO.read(URI.create(imageUrl).toURL());
+                    if (image == null) {
+                        return null;
+                    }
+                    Image scaled = image.getScaledInstance(72, 54, Image.SCALE_SMOOTH);
+                    return new ImageIcon(scaled);
                 } catch (Exception exception) {
                     return null;
                 }
@@ -347,19 +664,30 @@ public final class SearchView extends JPanel {
 
             @Override
             protected void done() {
+                ImageIcon loadedImage = null;
                 try {
-                    Image image = get();
-                    if (image == null) {
-                        target.setText("No photo");
-                        return;
-                    }
-                    Image scaled = image.getScaledInstance(72, 54, Image.SCALE_SMOOTH);
-                    target.setIcon(new javax.swing.ImageIcon(scaled));
-                    target.setText("");
+                    loadedImage = get();
                 } catch (Exception exception) {
-                    target.setText("No photo");
+                    // A failed thumbnail is remembered for this screen session.
+                }
+
+                List<JLabel> labels = pendingThumbnailLabels.remove(imageUrl);
+                if (loadedImage == null) {
+                    unavailableThumbnails.add(imageUrl);
+                } else {
+                    thumbnailCache.put(imageUrl, loadedImage);
+                }
+                if (labels != null) {
+                    for (JLabel label : labels) {
+                        showThumbnail(label, loadedImage);
+                    }
                 }
             }
         }.execute();
+    }
+
+    private static void showThumbnail(JLabel target, ImageIcon image) {
+        target.setIcon(image);
+        target.setText(image == null ? "No photo" : "");
     }
 }

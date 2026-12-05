@@ -62,6 +62,7 @@ public final class FavoritesView extends JPanel {
     private List<RecipeSummary> allRecipes = List.of();
     private boolean updatingFilters;
     private boolean loadFailed;
+    private Runnable onFavoritesChanged = () -> { };
 
     public FavoritesView(
             SessionManager sessionManager,
@@ -162,6 +163,11 @@ public final class FavoritesView extends JPanel {
                 }
             }
         }.execute();
+    }
+
+    /** Registers a callback so other screens can refresh favorite status after a removal. */
+    public void setOnFavoritesChanged(Runnable onFavoritesChanged) {
+        this.onFavoritesChanged = Objects.requireNonNull(onFavoritesChanged, "onFavoritesChanged");
     }
 
     private List<RecipeSummary> resolveSavedRecipes(Set<RecipeKey> keys, List<RecipeSummary> summaries) {
@@ -288,6 +294,7 @@ public final class FavoritesView extends JPanel {
             protected void done() {
                 if (actionViewModel.isSuccess()) {
                     refresh();
+                    onFavoritesChanged.run();
                 } else {
                     renderFailure(actionViewModel.getMessage());
                 }

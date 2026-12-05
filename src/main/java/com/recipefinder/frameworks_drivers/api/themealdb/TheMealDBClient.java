@@ -45,6 +45,16 @@ public class TheMealDBClient {
         return parseMeals(get(baseUrl + "/search.php?s=" + encoded));
     }
 
+    /** Returns full recipe details for meals whose names begin with the given letter. */
+    public List<TheMealDBRecipeDto> searchByFirstLetter(char firstLetter) throws IOException {
+        if (!((firstLetter >= 'a' && firstLetter <= 'z')
+                || (firstLetter >= 'A' && firstLetter <= 'Z'))) {
+            throw new IllegalArgumentException("firstLetter must be an English letter");
+        }
+        char normalizedLetter = Character.toLowerCase(firstLetter);
+        return parseMeals(get(baseUrl + "/search.php?f=" + normalizedLetter));
+    }
+
     public List<TheMealDBRecipeDto> lookup(String id) throws IOException {
         if (id == null || id.trim().isEmpty()) throw new IOException("Recipe id is missing");
         String encoded = URLEncoder.encode(id.trim(), StandardCharsets.UTF_8);

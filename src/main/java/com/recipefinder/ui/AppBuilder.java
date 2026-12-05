@@ -3,6 +3,7 @@ package com.recipefinder.ui;
 
 import com.recipefinder.entities.UserId;
 import com.recipefinder.frameworks_drivers.api.themealdb.TheMealDBRecipeGateway;
+import com.recipefinder.frameworks_drivers.api.themealdb.TheMealDBRecipeCandidateGateway;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonAccountRepository;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonFavoriteRepository;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonPreferencesRepository;
@@ -10,6 +11,7 @@ import com.recipefinder.frameworks_drivers.session.InMemorySessionManager;
 
 import com.recipefinder.interface_adapters.controllers.CreateAccountController;
 import com.recipefinder.interface_adapters.controllers.GetRecipeDetailsController;
+import com.recipefinder.interface_adapters.controllers.GetForYouController;
 import com.recipefinder.interface_adapters.controllers.LoadFavoritesController;
 import com.recipefinder.interface_adapters.controllers.LoadPreferencesController;
 import com.recipefinder.interface_adapters.controllers.LoginController;
@@ -21,6 +23,7 @@ import com.recipefinder.interface_adapters.controllers.UpdatePreferencesControll
 
 import com.recipefinder.interface_adapters.presenters.CreateAccountPresenter;
 import com.recipefinder.interface_adapters.presenters.GetRecipeDetailsPresenter;
+import com.recipefinder.interface_adapters.presenters.GetForYouPresenter;
 import com.recipefinder.interface_adapters.presenters.LoadFavoritesPresenter;
 import com.recipefinder.interface_adapters.presenters.LoadPreferencesPresenter;
 import com.recipefinder.interface_adapters.presenters.LoginPresenter;
@@ -33,12 +36,14 @@ import com.recipefinder.interface_adapters.presenters.UpdatePreferencesPresenter
 import com.recipefinder.interface_adapters.viewmodels.RecipeDetailsViewModel;
 import com.recipefinder.interface_adapters.viewmodels.FavoriteActionViewModel;
 import com.recipefinder.interface_adapters.viewmodels.FavoritesViewModel;
+import com.recipefinder.interface_adapters.viewmodels.ForYouViewModel;
 import com.recipefinder.interface_adapters.viewmodels.SearchViewModel;
 
 import com.recipefinder.interfaces.AccountRepository;
 import com.recipefinder.interfaces.FavoriteRepository;
 import com.recipefinder.interfaces.PreferencesRepository;
 import com.recipefinder.interfaces.RecipeGateway;
+import com.recipefinder.interfaces.RecipeCandidateGateway;
 import com.recipefinder.interfaces.SavedRecipeLookup;
 import com.recipefinder.interfaces.SessionManager;
 
@@ -58,6 +63,9 @@ import com.recipefinder.usecases.preferences.loadpreferences.LoadPreferencesInte
 import com.recipefinder.usecases.preferences.updatepreferences.UpdatePreferencesInteractor;
 import com.recipefinder.usecases.search.getrecipedetails.GetRecipeDetailsInteractor;
 import com.recipefinder.usecases.search.searchrecipes.SearchRecipesInteractor;
+import com.recipefinder.usecases.recommendations.getforyou.GetForYouInteractor;
+import com.recipefinder.usecases.recommendations.getforyou.RecipeEligibilityPolicy;
+import com.recipefinder.usecases.recommendations.getforyou.RecipeRanker;
 
 import java.nio.file.Path;
 import javax.swing.SwingUtilities;
@@ -75,7 +83,9 @@ public final class AppBuilder {
     private final JsonFavoriteRepository favoriteRepository;
 
     private final FavoritesViewModel favoritesViewModel = new FavoritesViewModel();
+    private final FavoritesViewModel forYouFavoritesViewModel = new FavoritesViewModel();
     private final FavoriteActionViewModel favoriteActionViewModel = new FavoriteActionViewModel();
+    private final ForYouViewModel forYouViewModel = new ForYouViewModel();
 
     // Account and preferences presenters
     private final CreateAccountPresenter createAccountPresenter =
@@ -102,8 +112,10 @@ public final class AppBuilder {
     private final SearchRecipesController searchController;
     private final GetRecipeDetailsController detailsController;
     private final LoadFavoritesController loadFavoritesController;
+    private final LoadFavoritesController forYouLoadFavoritesController;
     private final SaveFavoriteController saveFavoriteController;
     private final RemoveFavoriteController removeFavoriteController;
+    private final GetForYouController getForYouController;
     private final RecipeGateway recipeGateway;
 
     // Application windows
@@ -119,10 +131,14 @@ public final class AppBuilder {
         public final SearchRecipesController searchController;
         public final GetRecipeDetailsController detailsController;
         public final LoadFavoritesController loadFavoritesController;
+        public final LoadFavoritesController forYouLoadFavoritesController;
         public final SaveFavoriteController saveFavoriteController;
         public final RemoveFavoriteController removeFavoriteController;
         public final FavoritesViewModel favoritesViewModel;
+        public final FavoritesViewModel forYouFavoritesViewModel;
         public final FavoriteActionViewModel favoriteActionViewModel;
+        public final ForYouViewModel forYouViewModel;
+        public final GetForYouController getForYouController;
         public final RecipeGateway recipeGateway;
         public final SessionManager sessionManager;
         public final SavedRecipeLookup savedRecipeLookup;
@@ -133,10 +149,14 @@ public final class AppBuilder {
                 SearchRecipesController searchController,
                 GetRecipeDetailsController detailsController,
                 LoadFavoritesController loadFavoritesController,
+                LoadFavoritesController forYouLoadFavoritesController,
                 SaveFavoriteController saveFavoriteController,
                 RemoveFavoriteController removeFavoriteController,
                 FavoritesViewModel favoritesViewModel,
+                FavoritesViewModel forYouFavoritesViewModel,
                 FavoriteActionViewModel favoriteActionViewModel,
+                ForYouViewModel forYouViewModel,
+                GetForYouController getForYouController,
                 RecipeGateway recipeGateway,
                 SessionManager sessionManager,
                 SavedRecipeLookup savedRecipeLookup) {
@@ -146,10 +166,14 @@ public final class AppBuilder {
             this.searchController = searchController;
             this.detailsController = detailsController;
             this.loadFavoritesController = loadFavoritesController;
+            this.forYouLoadFavoritesController = forYouLoadFavoritesController;
             this.saveFavoriteController = saveFavoriteController;
             this.removeFavoriteController = removeFavoriteController;
             this.favoritesViewModel = favoritesViewModel;
+            this.forYouFavoritesViewModel = forYouFavoritesViewModel;
             this.favoriteActionViewModel = favoriteActionViewModel;
+            this.forYouViewModel = forYouViewModel;
+            this.getForYouController = getForYouController;
             this.recipeGateway = recipeGateway;
             this.sessionManager = sessionManager;
             this.savedRecipeLookup = savedRecipeLookup;
@@ -202,10 +226,23 @@ public final class AppBuilder {
         RemoveFavoritePresenter removeFavoritePresenter = new RemoveFavoritePresenter(favoriteActionViewModel);
         loadFavoritesController = new LoadFavoritesController(
                 new LoadFavoritesInteractor(favoriteRepository, loadFavoritesPresenter));
+        LoadFavoritesPresenter forYouLoadFavoritesPresenter =
+                new LoadFavoritesPresenter(forYouFavoritesViewModel);
+        forYouLoadFavoritesController = new LoadFavoritesController(
+                new LoadFavoritesInteractor(favoriteRepository, forYouLoadFavoritesPresenter));
         saveFavoriteController = new SaveFavoriteController(
                 new SaveFavoriteInteractor(favoriteRepository, saveFavoritePresenter));
         removeFavoriteController = new RemoveFavoriteController(
                 new RemoveFavoriteInteractor(favoriteRepository, removeFavoritePresenter));
+
+        RecipeCandidateGateway candidateGateway = new TheMealDBRecipeCandidateGateway();
+        GetForYouPresenter forYouPresenter = new GetForYouPresenter(forYouViewModel);
+        GetForYouInteractor forYouInteractor = new GetForYouInteractor(
+                preferencesRepository,
+                candidateGateway,
+                new RecipeRanker(new RecipeEligibilityPolicy()),
+                forYouPresenter);
+        getForYouController = new GetForYouController(forYouInteractor, forYouViewModel);
 
         searchViewModel = new SearchViewModel();
         detailsViewModel = new RecipeDetailsViewModel();
@@ -245,10 +282,14 @@ public final class AppBuilder {
                 searchController,
                 detailsController,
                 loadFavoritesController,
+                forYouLoadFavoritesController,
                 saveFavoriteController,
                 removeFavoriteController,
                 favoritesViewModel,
+                forYouFavoritesViewModel,
                 favoriteActionViewModel,
+                forYouViewModel,
+                getForYouController,
                 recipeGateway,
                 sessionManager,
                 favoriteRepository);
