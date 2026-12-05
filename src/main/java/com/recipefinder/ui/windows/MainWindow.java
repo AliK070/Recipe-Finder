@@ -60,6 +60,7 @@ public final class MainWindow extends JFrame {
     private FavoritesView favoritesView;
     private WeeklyPlannerFeature weeklyPlannerFeature;
 
+    private final Object weeklyFavoritesLoadLock = new Object();
     private final CardLayout layout = new CardLayout();
     private final JPanel container = new JPanel(layout);
 
@@ -121,8 +122,10 @@ public final class MainWindow extends JFrame {
                 components.favoriteActionViewModel,
                 components.recipeGateway,
                 recipe -> showRecipeDetails(recipe, FAVORITES_VIEW));
-        favoritesView.setOnFavoritesChanged(this::refreshForYouFavoriteKeys);
-
+        favoritesView.setOnFavoritesChanged(() -> {
+            refreshForYouFavoriteKeys();
+            loadWeeklySavedRecipes();
+        });
         weeklyPlannerFeature = WeeklyPlannerFactory.create(
                 components.mealPlanRepository,
                 components.sessionManager::getCurrentUserId,
@@ -303,11 +306,14 @@ public final class MainWindow extends JFrame {
         new SwingWorker<FavoriteLoadResult, Void>() {
             @Override
             protected FavoriteLoadResult doInBackground() {
-                components.weeklyLoadFavoritesController.load(userId);
-                return new FavoriteLoadResult(
-                        components.weeklyFavoritesViewModel.isSuccess(),
-                        components.weeklyFavoritesViewModel.getRecipeKeys(),
-                        components.weeklyFavoritesViewModel.getMessage());
+                synchronized (weeklyFavoritesLoadLock) {
+                    components.weeklyLoadFavoritesController.load(userId);
+
+                    return new FavoriteLoadResult(
+                            components.weeklyFavoritesViewModel.isSuccess(),
+                            components.weeklyFavoritesViewModel.getRecipeKeys(),
+                            components.weeklyFavoritesViewModel.getMessage());
+                }
             }
 
             @Override
@@ -423,6 +429,7 @@ public final class MainWindow extends JFrame {
                         forYouView.updateFavorite(recipe.getKey(), !currentlySaved);
                         searchView.updateFavorite(recipe.getKey(), !currentlySaved);
                         favoritesView.refresh();
+                        loadWeeklySavedRecipes();
                         forYouView.showFavoriteActionMessage(
                                 components.favoriteActionViewModel.getMessage(), false);
                         searchView.showFavoriteActionMessage(
