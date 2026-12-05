@@ -22,6 +22,8 @@ import javax.swing.Timer;
 import javax.swing.ImageIcon;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -77,6 +79,7 @@ public final class SearchView extends JPanel {
     private String pendingQuery;
     private boolean searchRunning;
     private boolean updatingFilters;
+    private boolean filterOptionsUpdatePending;
 
     public SearchView(SearchRecipesController controller, SearchViewModel viewModel) {
         this(controller, viewModel, null, null);
@@ -113,6 +116,24 @@ public final class SearchView extends JPanel {
             if (!updatingFilters) renderResults();
         });
         sortOrder.addActionListener(event -> renderResults());
+        PopupMenuListener filterPopupListener = new PopupMenuListener() {
+            @Override
+            public void popupMenuWillBecomeVisible(PopupMenuEvent event) {
+                // Keep the current option model stable while the user is choosing.
+            }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent event) {
+                refreshDeferredFilterOptions();
+            }
+
+            @Override
+            public void popupMenuCanceled(PopupMenuEvent event) {
+                refreshDeferredFilterOptions();
+            }
+        };
+        categoryFilter.addPopupMenuListener(filterPopupListener);
+        cuisineFilter.addPopupMenuListener(filterPopupListener);
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
@@ -478,6 +499,12 @@ public final class SearchView extends JPanel {
     }
 
     private void updateFilterOptions() {
+        if (categoryFilter.isPopupVisible() || cuisineFilter.isPopupVisible()) {
+            filterOptionsUpdatePending = true;
+            return;
+        }
+
+        filterOptionsUpdatePending = false;
         updatingFilters = true;
         try {
             String selectedCategory = (String) categoryFilter.getSelectedItem();
@@ -497,6 +524,17 @@ public final class SearchView extends JPanel {
         } finally {
             updatingFilters = false;
         }
+    }
+
+    private void refreshDeferredFilterOptions() {
+        SwingUtilities.invokeLater(() -> {
+            if (filterOptionsUpdatePending
+                    && !categoryFilter.isPopupVisible()
+                    && !cuisineFilter.isPopupVisible()) {
+                updateFilterOptions();
+                renderResults();
+            }
+        });
     }
 
     private DefaultComboBoxModel<String> createFilterModel(String allLabel, Set<String> options,
