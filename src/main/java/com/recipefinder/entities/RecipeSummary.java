@@ -20,6 +20,7 @@ public final class RecipeSummary {
         }
 
         this.name = name.trim();
+        // Keep optional provider metadata non-null for display and filtering.
         this.category = category == null ? "" : category.trim();
         this.cuisine = cuisine == null ? "" : cuisine.trim();
         this.thumbnailUrl = thumbnailUrl == null ? "" : thumbnailUrl.trim();

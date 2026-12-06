@@ -375,6 +375,7 @@ public final class SearchView extends JPanel {
         searchRunning = true;
         viewModel.setLoading(true);
         viewModel.setErrorMessage("");
+        // Keep blocking gateway work off the Swing event thread.
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
@@ -484,6 +485,7 @@ public final class SearchView extends JPanel {
         resultsPanel.repaint();
     }
 
+    /** Applies the selected category and cuisine filters, then the requested name order. */
     private List<RecipeSummary> getFilteredResults(List<RecipeSummary> recipes) {
         String category = (String) categoryFilter.getSelectedItem();
         String cuisine = (String) cuisineFilter.getSelectedItem();
