@@ -41,7 +41,6 @@ import com.recipefinder.interface_adapters.viewmodels.ForYouViewModel;
 import com.recipefinder.interface_adapters.viewmodels.SearchViewModel;
 
 import com.recipefinder.interfaces.AccountRepository;
-import com.recipefinder.interfaces.FavoriteRepository;
 import com.recipefinder.interfaces.MealPlanRepository;
 import com.recipefinder.interfaces.PreferencesRepository;
 import com.recipefinder.interfaces.RecipeGateway;
