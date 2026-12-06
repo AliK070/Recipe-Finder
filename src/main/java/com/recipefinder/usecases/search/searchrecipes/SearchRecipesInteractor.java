@@ -19,6 +19,7 @@ public final class SearchRecipesInteractor implements SearchRecipesInputBoundary
             return;
         }
 
+        // Gateway parsing may fail at runtime as well as over I/O.
         try {
             presenter.prepareSuccessView(new SearchRecipesOutputData(
                     gateway.searchRecipes(inputData.getQuery().trim())));

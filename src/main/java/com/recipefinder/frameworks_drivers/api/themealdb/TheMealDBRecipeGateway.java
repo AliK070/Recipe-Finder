@@ -41,6 +41,7 @@ public final class TheMealDBRecipeGateway implements RecipeGateway {
         if (key == null) {
             throw new IOException("Recipe key is missing");
         }
+        // An ID is only valid for the provider that issued it.
         if (!TheMealDBMapper.PROVIDER.equals(key.getProvider())) {
             throw new IOException("Recipe key belongs to an unsupported provider");
         }

@@ -60,6 +60,7 @@ public final class RecipeDetailsView extends JPanel {
             if (RecipeDetailsViewModel.RECIPE.equals(event.getPropertyName())
                     || RecipeDetailsViewModel.ERROR_MESSAGE.equals(event.getPropertyName())
                     || RecipeDetailsViewModel.LOADING.equals(event.getPropertyName())) {
+                // Presenter updates may arrive from a worker thread; render on Swing's EDT.
                 javax.swing.SwingUtilities.invokeLater(this::render);
             }
         });
@@ -68,6 +69,7 @@ public final class RecipeDetailsView extends JPanel {
 
     public void setOnBack(Runnable onBack) { this.onBack = onBack; }
 
+    /** Loads details in the background so the gateway does not block Swing's event thread. */
     public void load(RecipeKey key) {
         new SwingWorker<Void, Void>() {
             @Override

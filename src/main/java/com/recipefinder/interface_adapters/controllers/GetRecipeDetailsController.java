@@ -24,6 +24,7 @@ public final class GetRecipeDetailsController {
 
     public void execute(RecipeKey key) {
         if (viewModel != null) {
+            // The presenter clears loading on either success or failure.
             viewModel.setLoading(true);
             viewModel.setErrorMessage("");
         }

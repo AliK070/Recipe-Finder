@@ -22,6 +22,7 @@ public final class SearchRecipesController {
 
     public void execute(String query) {
         if (viewModel != null) {
+            // Reset observable request state before the interactor publishes its outcome.
             viewModel.setQuery(query);
             viewModel.setLoading(true);
             viewModel.setErrorMessage("");
