@@ -131,89 +131,94 @@ As a cook, I want to assign saved recipes to dates in my weekly schedule so I ca
 
 ## Weekly Schedule — Current Implementation
 
-The weekly scheduling feature has a standalone Swing development
-preview. It supports loading Monday–Sunday weeks, assigning or replacing
-saved recipes, clearing dinners, and persisting plans in JSON.
+**Lead:** Ozan Sezen
 
-Recipe names and thumbnails load through the existing RecipeGateway.
-A bounded memory cache avoids repeated downloads. Unavailable recipe
-metadata or images produce fallback content without changing dinner
-assignments.
+Weekly scheduling is integrated into the main application through the
+**Weekly plan** button. It uses the session created by login, the shared
+favorites repository, and the existing recipe-details use case.
 
-### Running the weekly preview
+Users can load Monday–Sunday weeks, assign saved recipes with 1–12
+servings, confirm replacements, and clear individual dinners. Clicking
+an assigned dinner's name, photo, or **View recipe** button opens its
+ingredients and instructions. **Back** returns to the same planning week.
+
+The recipe dropdown reloads when Weekly plan opens and after successful
+favorite saves or removals in Recipes, For You, or Saved. Removing a
+favorite does not erase an existing dinner assignment.
+
+### Run the full application
 
 Requirements: JDK 17 and Maven.
 
-Compile from the repository root:
+Open the project in IntelliJ, load its Maven configuration, and run the
+main method in:
+
+```text
+com.recipefinder.ui.RecipeFinderApp
+```
+
+Sign in, save a recipe, and open **Weekly plan**.
+
+### Persistence
+
+| Data | Location relative to the project root |
+| --- | --- |
+| Main application's dinner plans | `data/meal-plans.json` |
+| Development preview's dinner plans | `data/weekly-preview/meal-plans.json` |
+
+Plans are separated by user and Monday-starting week. Successful changes
+are saved immediately and can be reloaded after restarting the app.
+The weekly runtime data paths are ignored by Git.
+
+### Automated verification
+
+Run **Maven → Lifecycle → test** in IntelliJ, or run:
 
 ```bash
-mvn compile
+mvn test
 ```
 
-In IntelliJ, run the main method in:
+The latest verified run on 2026-12-05 completed **156 tests**, with zero
+failures, errors, or skipped tests. Coverage includes scheduling entities,
+interactors, JSON persistence and revision conflicts, presenters,
+ViewModel state, coordinator behavior, lifecycle, favorites refresh, and
+dinner-card navigation.
 
-```text
-com.recipefinder.ui.preview.WeeklyPlannerPreview
-```
+Failure-path tests deliberately log simulated session and worker failures;
+the final test summary determines whether the run passed.
 
-The preview uses a development account and two development favorites.
-It stores plans separately in:
+### Manual verification
 
-```text
-data/weekly-preview/meal-plans.json
-```
+Verified in the full application:
 
-This directory is ignored by Git.
+- Plans survive restart with the correct dates and serving counts.
+- Different weeks and user accounts retain separate plans.
+- Canceling replacement preserves a dinner; confirming replaces only
+  the selected date; clearing preserves other dates.
+- Planned dinners open the shared recipe-details screen and return to
+  the same week.
+- Favorites changes are reflected in the weekly recipe choices.
 
-The preview includes controls for refreshing favorites, displaying an
-empty favorites list, and signing out and back into the development
-session.
+### Development preview and design
 
-### Weekly UI structure
+The standalone preview remains available through
+`com.recipefinder.ui.preview.WeeklyPlannerPreview`. It uses an isolated
+development session and its separate storage path above.
 
-- `ui/weekly/WeeklyPlannerFactory` constructs the feature.
-- `ui/weekly/WeeklyPlannerCoordinator` connects UI actions to scheduling
-  controllers and interactors.
-- `ui/weekly/WeeklyPlannerFeature` manages opening the screen, session
-  changes, favorites results, and resource cleanup.
-- `ui/views/WeeklyPlannerView` displays the schedule and editing controls.
-- `ui/components/DateSelectorPanel` and `MealSlotPanel` display the week
-  selector and individual dinner cards.
-- Scheduling presenters update `MealPlanViewModel` through `UiDispatcher`.
+See [Weekly scheduling design](docs/weekly-schedule.md) for Clean
+Architecture boundaries, entity diagrams, execution flows, failure
+handling, and lifecycle responsibilities.
 
-### Application integration
+## API Usage
 
-The application will supply the shared MealPlanRepository,
-MealPlanSession, SavedRecipeLookup, and RecipeGateway to
-WeeklyPlannerFactory.
+[TheMealDB API documentation](https://www.themealdb.com/api.php)
 
-When showing the weekly screen, call `open()`.
+TheMealDB supplies recipe search results, ingredients, instructions,
+recipe candidates, and image URLs. The weekly screen uses the shared
+RecipeGateway to resolve recipe names and thumbnails. Recommendation
+filtering and ranking are performed locally.
 
-After login, logout, or changing accounts, call `sessionChanged()`.
-
-For each favorites refresh:
-
-1. Call `beginSavedRecipesLoad()` on Swing's event thread.
-2. Keep the returned request ID.
-3. Supply the result using `acceptSavedRecipeKeys(requestId, keys)`.
-4. Report a storage failure using
-   `showSavedRecipesError(requestId, message)`.
-
-An empty favorites list is a successful result. Outdated favorites
-responses are ignored.
-
-Call `close()` when permanently disposing the feature.
-
-### Remaining integration
-
-- Connect the actual favorites storage and loading use case.
-- Supply the session established by the login use case.
-- Host the weekly view in the main application's navigation.
-
-Automated verification is planned for the weekly scheduling testing
-milestone.
-
-### Weekly architecture and UML
-
-See [Weekly scheduling design](docs/weekly-schedule.md) for the
-class diagrams, execution flows, failure handling, and integration points.
+Successful API calls have been exercised through recipe search and
+recipe-details loading in the application. Fetching uncached API data
+and images requires an internet connection; dinner assignments are
+stored locally in JSON.

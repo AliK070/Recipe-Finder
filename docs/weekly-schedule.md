@@ -2,10 +2,11 @@
 
 **Owner:** Ozan Sezen
 
-The weekly scheduling feature supports loading a week, assigning or
-replacing a saved recipe, and clearing a dinner. Its Swing development
-preview is implemented. Integration with the shared application remains
-pending.
+The weekly scheduling feature is integrated into the main Swing
+application. It uses the signed-in session and shared favorites storage
+for loading weeks, assigning or replacing saved recipes, and clearing
+dinners. Assigned recipes open the shared ingredients and instructions
+screen. A standalone development preview remains available.
 
 ## Scope and domain rules
 
@@ -343,12 +344,12 @@ sequenceDiagram
 | Save failure | Last successfully displayed plan is retained |
 | Empty favorites | Normal empty-state message; assigning is unavailable, but existing dinners can still be cleared |
 | Favorites-storage failure | Separate error feedback rather than an empty-list success message |
-| Recipe-details failure | Recipe key is displayed as fallback content |
+| Recipe metadata lookup failure | Recipe key is displayed as fallback content |
 | Thumbnail failure | Available recipe name remains; the card displays an image placeholder |
 | Older week or session result | ViewModel ignores the outdated request ID |
 | Older favorites result | WeeklyPlannerFeature rejects the outdated request or user |
 | Older thumbnail result | MealSlotPanel ignores the outdated render version |
-| Logout | Session notification clears the ViewModel and invalidates pending UI results |
+| Logout | MainWindow closes the weekly feature, clearing its ViewModel and invalidating pending results |
 | Feature disposal | Listeners and cache are released, results invalidated, and worker shutdown requested |
 
 ## Assembly and lifecycle
@@ -361,6 +362,7 @@ WeeklyPlannerFeature exposes:
 | Method | Responsibility |
 | --- | --- |
 | `getView()` | Supplies the Swing panel to its host |
+| `setOnRecipeRequested(...)` | Connects a planned dinner to the host application's recipe-details navigation |
 | `open()` | Binds the current session when needed and loads the selected week |
 | `sessionChanged()` | Resets session-specific state and loads the new user's week when signed in |
 | `beginSavedRecipesLoad()` | Starts a favorites refresh and returns its request ID |
@@ -391,11 +393,44 @@ Use `close()` when permanently disposing it.
 
 ## Integration and verification status
 
-The development preview supplies its own session and favorites.
-The remaining shared-application integration is:
+MainWindow hosts the weekly feature and supplies AppBuilder's shared
+meal-plan repository, login session, saved-recipe lookup, and recipe
+gateway. Main-application plans use `data/meal-plans.json`.
 
-- Connect actual favorites loading and saved-recipe membership.
-- Supply the session established by the login use case.
-- Host the weekly view in the main application's navigation.
+MainWindow calls `open()` when showing Weekly plan and starts a favorites
+load through `beginSavedRecipesLoad()`. Results use
+`acceptSavedRecipeKeys(...)` or `showSavedRecipesError(...)` with that
+request's ID. Successful favorite saves and removals also trigger a
+weekly-options refresh. A lock keeps overlapping weekly favorites
+workers from overwriting each other's shared result during capture.
+The feature rejects obsolete request IDs and account results.
 
-Automated verification remains part of milestone 3.
+The host connects `setOnRecipeRequested(...)` to the existing
+RecipeDetailsView. The Back action returns to the same weekly view
+without recreating it. Logout and window disposal close the feature.
+
+The development preview retains an isolated session and stores its plans
+in `data/weekly-preview/meal-plans.json`.
+
+### Automated verification
+
+Latest verified run on 2026-12-05: **156 tests passed**, with zero failures,
+errors, or skipped tests.
+
+| Area | Tests |
+| --- | ---: |
+| Scheduling entities | 20 |
+| Load, assign/replace, and remove interactors | 35 |
+| JSON persistence and revision conflicts | 29 |
+| ViewModel and presenters | 30 |
+| Coordinator | 18 |
+| Feature lifecycle, favorites refresh, and session guards | 16 |
+| Dinner-card navigation | 8 |
+| **Total** | **156** |
+
+### Manual verification
+
+Full-application checks passed for restart persistence, separate plans
+across weeks and accounts, replacement cancellation and confirmation,
+clearing one date without changing others, navigation to recipe details
+and back, and favorites updates in the weekly dropdown.
