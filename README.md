@@ -146,6 +146,16 @@ The recipe dropdown reloads when Weekly plan opens and after successful
 favorite saves or removals in Recipes, For You, or Saved. Removing a
 favorite does not erase an existing dinner assignment.
 
+## Search and Recipe Details — Current Implementation
+
+**Lead:** Ali Khan
+
+The Search screen sends recipe-name queries through the search use case to
+the `RecipeGateway` interface; the TheMealDB adapter supplies the external
+catalog. Results can be filtered by category and cuisine and sorted by name.
+Opening a result loads its ingredients, instructions, and thumbnail on the
+recipe-details screen, with a Back action to return to the search results.
+
 ### Run the full application
 
 Requirements: JDK 17 and Maven.
@@ -178,14 +188,30 @@ Run **Maven → Lifecycle → test** in IntelliJ, or run:
 mvn test
 ```
 
-The latest verified run on 2026-12-05 completed **156 tests**, with zero
-failures, errors, or skipped tests. Coverage includes scheduling entities,
-interactors, JSON persistence and revision conflicts, presenters,
-ViewModel state, coordinator behavior, lifecycle, favorites refresh, and
-dinner-card navigation.
+Coverage includes scheduling entities, interactors, JSON persistence and
+revision conflicts, presenters, ViewModel state, coordinator behavior,
+lifecycle, favorites refresh, dinner-card navigation, and recipe search and
+details.
+
+Search-specific tests include `SearchRecipesInteractorTest`,
+`GetRecipeDetailsInteractorTest`, and `SearchViewIntegrationTest`. They use
+a fake recipe gateway to verify validation, failures, filtering, sorting,
+opening recipe details, and returning to search; they do not call the live
+TheMealDB API.
 
 Failure-path tests deliberately log simulated session and worker failures;
 the final test summary determines whether the run passed.
+
+### Checkstyle
+
+The Maven Checkstyle check runs during `mvn verify` and can also be run on
+its own with `mvn checkstyle:check`. The small rule set in `checkstyle.xml`
+checks for tabs, wildcard/unused/redundant imports, and selected Clean
+Architecture dependency rules in `checkstyle-import-control.xml`: entities
+cannot depend on outer layers, interfaces cannot depend on use cases or
+outer layers, and use cases cannot depend on adapters, frameworks, or UI.
+Both production and test Java files are checked. This enforces import
+boundaries, not the architecture as a whole.
 
 ### Manual verification
 
