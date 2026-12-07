@@ -30,13 +30,18 @@ public final class JsonFavoriteRepository implements FavoriteRepository, SavedRe
 
     private final Path file;
     private final ObjectMapper mapper;
-    private final AtomicJsonWriter writer;
+    private final JsonFileWriter writer;
 
     public JsonFavoriteRepository(Path file) {
         this(file, new ObjectMapper(), new AtomicJsonWriter());
     }
 
-    JsonFavoriteRepository(Path file, ObjectMapper mapper, AtomicJsonWriter writer) {
+    /** Allows supplying a writer implementation, such as a failing writer in persistence tests. */
+    public JsonFavoriteRepository(Path file, JsonFileWriter writer) {
+        this(file, new ObjectMapper(), writer);
+    }
+
+    JsonFavoriteRepository(Path file, ObjectMapper mapper, JsonFileWriter writer) {
         this.file = Objects.requireNonNull(file, "file");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.writer = Objects.requireNonNull(writer, "writer");
