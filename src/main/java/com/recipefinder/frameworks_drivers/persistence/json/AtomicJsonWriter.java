@@ -10,7 +10,8 @@ import java.nio.file.StandardOpenOption;
 import java.util.Objects;
 
 /** Writes JSON through a temporary sibling file to avoid replacing good data with a partial write. */
-public final class AtomicJsonWriter {
+public final class AtomicJsonWriter implements JsonFileWriter {
+    @Override
     public void write(Path target, String json) throws IOException {
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(json, "json");
