@@ -11,6 +11,7 @@ import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
 
+import com.recipefinder.ui.AppLogo;
 import com.recipefinder.ui.UiTheme;
 import com.recipefinder.ui.views.LoginView;
 import com.recipefinder.ui.views.RegisterView;
@@ -33,8 +34,13 @@ public final class LoginWindow extends JFrame {
         title.setForeground(UiTheme.ACCENT_DARK);
         JLabel tagline = new JLabel("Good food starts with a plan.");
         tagline.setForeground(UiTheme.MUTED);
-        welcome.add(title, BorderLayout.NORTH);
-        welcome.add(tagline, BorderLayout.CENTER);
+
+        JPanel welcomeText = new JPanel(new BorderLayout(0, 4));
+        welcomeText.setOpaque(false);
+        welcomeText.add(title, BorderLayout.NORTH);
+        welcomeText.add(tagline, BorderLayout.CENTER);
+        welcome.add(new JLabel(AppLogo.scaledIcon(60)), BorderLayout.WEST);
+        welcome.add(welcomeText, BorderLayout.CENTER);
 
         JTabbedPane accountTabs = new JTabbedPane();
         accountTabs.setBorder(BorderFactory.createEmptyBorder());
@@ -50,6 +56,7 @@ public final class LoginWindow extends JFrame {
         });
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        setIconImage(AppLogo.windowIcon());
         setLayout(new BorderLayout());
         add(content, BorderLayout.CENTER);
         content.add(welcome, BorderLayout.NORTH);

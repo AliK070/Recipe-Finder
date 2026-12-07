@@ -26,6 +26,7 @@ import com.recipefinder.interface_adapters.controllers.LogoutController;
 import com.recipefinder.interface_adapters.presenters.LogoutPresenter;
 import com.recipefinder.interface_adapters.viewmodels.LogoutViewModel;
 import com.recipefinder.ui.AppBuilder;
+import com.recipefinder.ui.AppLogo;
 import com.recipefinder.ui.UiTheme;
 import com.recipefinder.ui.navigation.ViewNavigator;
 import com.recipefinder.ui.views.FavoritesView;
@@ -150,6 +151,11 @@ public final class MainWindow extends JFrame {
         titleLabel.setFont(titleLabel.getFont().deriveFont(java.awt.Font.BOLD, 20f));
         titleLabel.setForeground(UiTheme.ACCENT_DARK);
 
+        JPanel brand = new JPanel(new BorderLayout(8, 0));
+        brand.setOpaque(false);
+        brand.add(new JLabel(AppLogo.scaledIcon(40)), BorderLayout.WEST);
+        brand.add(titleLabel, BorderLayout.CENTER);
+
         JButton searchButton = new JButton("Recipes");
         UiTheme.styleSecondaryButton(searchButton);
         searchButton.addActionListener(event -> {
@@ -204,9 +210,10 @@ public final class MainWindow extends JFrame {
         header.setBorder(javax.swing.BorderFactory.createCompoundBorder(
                 javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, UiTheme.BORDER),
                 javax.swing.BorderFactory.createEmptyBorder(10, 16, 10, 16)));
-        header.add(titleLabel, BorderLayout.WEST);
+        header.add(brand, BorderLayout.WEST);
         header.add(actions, BorderLayout.EAST);
 
+        setIconImage(AppLogo.windowIcon());
         add(header, BorderLayout.NORTH);
         add(container, BorderLayout.CENTER);
 
