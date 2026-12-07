@@ -25,13 +25,17 @@ public final class JsonAccountRepository implements AccountRepository {
 
     private final Path file;
     private final ObjectMapper mapper;
-    private final AtomicJsonWriter writer;
+    private final JsonFileWriter writer;
 
     public JsonAccountRepository(Path file) {
         this(file, new ObjectMapper(), new AtomicJsonWriter());
     }
 
-    JsonAccountRepository(Path file, ObjectMapper mapper, AtomicJsonWriter writer) {
+    public JsonAccountRepository(Path file, JsonFileWriter writer) {
+        this(file, new ObjectMapper(), writer);
+    }
+
+    JsonAccountRepository(Path file, ObjectMapper mapper, JsonFileWriter writer) {
         this.file = Objects.requireNonNull(file, "file");
         this.mapper = configureMapper(Objects.requireNonNull(mapper, "mapper"));
         this.writer = Objects.requireNonNull(writer, "writer");

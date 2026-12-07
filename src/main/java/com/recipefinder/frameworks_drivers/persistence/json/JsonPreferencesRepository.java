@@ -22,14 +22,18 @@ public final class JsonPreferencesRepository implements PreferencesRepository {
 
     private final Path accountsFile;
     private final ObjectMapper mapper;
-    private final AtomicJsonWriter writer;
+    private final JsonFileWriter writer;
 
     /** Use the same accounts JSON path supplied to {@link JsonAccountRepository}. */
     public JsonPreferencesRepository(Path accountsFile) {
         this(accountsFile, new ObjectMapper(), new AtomicJsonWriter());
     }
 
-    JsonPreferencesRepository(Path accountsFile, ObjectMapper mapper, AtomicJsonWriter writer) {
+    public JsonPreferencesRepository(Path accountsFile, JsonFileWriter writer) {
+        this(accountsFile, new ObjectMapper(), writer);
+    }
+
+    JsonPreferencesRepository(Path accountsFile, ObjectMapper mapper, JsonFileWriter writer) {
         this.accountsFile = Objects.requireNonNull(accountsFile, "accountsFile");
         this.mapper = JsonAccountRepository.configureMapper(
                 Objects.requireNonNull(mapper, "mapper"));

@@ -7,15 +7,15 @@ import com.recipefinder.entities.FoodPreferences;
 import com.recipefinder.entities.Ingredient;
 import com.recipefinder.entities.UserId;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonAccountRepository;
+import com.recipefinder.frameworks_drivers.persistence.json.JsonFileWriter;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonPreferencesRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermission;
-import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -98,18 +98,14 @@ class JsonPreferencesRepositoryTest {
         preferencesRepository.save(account.userId(), savedPreferences);
         byte[] originalContents = readBytes(accountsFile);
 
-        Set<PosixFilePermission> originalPermissions = Files.getPosixFilePermissions(temporaryDirectory);
-        Set<PosixFilePermission> readOnlyPermissions = EnumSet.copyOf(originalPermissions);
-        readOnlyPermissions.remove(PosixFilePermission.OWNER_WRITE);
-        readOnlyPermissions.remove(PosixFilePermission.GROUP_WRITE);
-        readOnlyPermissions.remove(PosixFilePermission.OTHERS_WRITE);
-        try {
-            Files.setPosixFilePermissions(temporaryDirectory, readOnlyPermissions);
-            assertThrows(UncheckedIOException.class,
-                    () -> preferencesRepository.save(account.userId(), FoodPreferences.defaults()));
-        } finally {
-            Files.setPosixFilePermissions(temporaryDirectory, originalPermissions);
-        }
+        JsonFileWriter failingWriter = (target, json) -> {
+            throw new IOException("Simulated write failure.");
+        };
+        JsonPreferencesRepository failingRepository =
+                new JsonPreferencesRepository(accountsFile, failingWriter);
+
+        assertThrows(UncheckedIOException.class,
+                () -> failingRepository.save(account.userId(), FoodPreferences.defaults()));
 
         assertTrue(java.util.Arrays.equals(originalContents, readBytes(accountsFile)));
         assertEquals(savedPreferences,

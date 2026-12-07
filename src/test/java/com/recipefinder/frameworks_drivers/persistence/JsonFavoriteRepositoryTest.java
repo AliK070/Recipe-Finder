@@ -4,16 +4,16 @@ import com.recipefinder.entities.FavoriteCollection;
 import com.recipefinder.entities.RecipeKey;
 import com.recipefinder.entities.RecipeSummary;
 import com.recipefinder.entities.UserId;
+import com.recipefinder.frameworks_drivers.persistence.json.JsonFileWriter;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonFavoriteRepository;
 import com.recipefinder.interfaces.MealPlanStorageException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermission;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -106,18 +106,14 @@ class JsonFavoriteRepositoryTest {
         repository.save(new FavoriteCollection(userId, Set.of(existingKey)));
         byte[] originalContents = Files.readAllBytes(file);
 
-        Set<PosixFilePermission> originalPermissions = Files.getPosixFilePermissions(temporaryDirectory);
-        Set<PosixFilePermission> readOnlyPermissions = EnumSet.copyOf(originalPermissions);
-        readOnlyPermissions.remove(PosixFilePermission.OWNER_WRITE);
-        readOnlyPermissions.remove(PosixFilePermission.GROUP_WRITE);
-        readOnlyPermissions.remove(PosixFilePermission.OTHERS_WRITE);
-        try {
-            Files.setPosixFilePermissions(temporaryDirectory, readOnlyPermissions);
-            assertThrows(UncheckedIOException.class,
-                    () -> repository.save(new FavoriteCollection(userId, Set.of(existingKey, key("408")))));
-        } finally {
-            Files.setPosixFilePermissions(temporaryDirectory, originalPermissions);
-        }
+        JsonFileWriter failingWriter = (target, json) -> {
+            throw new IOException("Simulated write failure.");
+        };
+        JsonFavoriteRepository failingRepository = new JsonFavoriteRepository(file, failingWriter);
+
+        assertThrows(UncheckedIOException.class,
+                () -> failingRepository.save(
+                        new FavoriteCollection(userId, Set.of(existingKey, key("408")))));
 
         assertTrue(java.util.Arrays.equals(originalContents, Files.readAllBytes(file)));
         assertEquals(Set.of(existingKey),

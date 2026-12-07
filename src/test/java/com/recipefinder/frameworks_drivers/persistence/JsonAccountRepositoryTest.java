@@ -4,15 +4,14 @@ import com.recipefinder.entities.Account;
 import com.recipefinder.entities.FoodPreferences;
 import com.recipefinder.entities.UserId;
 import com.recipefinder.frameworks_drivers.persistence.json.JsonAccountRepository;
+import com.recipefinder.frameworks_drivers.persistence.json.JsonFileWriter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermission;
-import java.util.EnumSet;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -73,18 +72,13 @@ class JsonAccountRepositoryTest {
         workingRepository.save(existingAccount);
         byte[] originalContents = Files.readAllBytes(file);
 
-        Set<PosixFilePermission> originalPermissions = Files.getPosixFilePermissions(temporaryDirectory);
-        Set<PosixFilePermission> readOnlyPermissions = EnumSet.copyOf(originalPermissions);
-        readOnlyPermissions.remove(PosixFilePermission.OWNER_WRITE);
-        readOnlyPermissions.remove(PosixFilePermission.GROUP_WRITE);
-        readOnlyPermissions.remove(PosixFilePermission.OTHERS_WRITE);
-        try {
-            Files.setPosixFilePermissions(temporaryDirectory, readOnlyPermissions);
-            assertThrows(UncheckedIOException.class,
-                    () -> workingRepository.save(account("anotherUser")));
-        } finally {
-            Files.setPosixFilePermissions(temporaryDirectory, originalPermissions);
-        }
+        JsonFileWriter failingWriter = (target, json) -> {
+            throw new IOException("Simulated write failure.");
+        };
+        JsonAccountRepository failingRepository = new JsonAccountRepository(file, failingWriter);
+
+        assertThrows(UncheckedIOException.class,
+                () -> failingRepository.save(account("anotherUser")));
 
         assertTrue(java.util.Arrays.equals(originalContents, Files.readAllBytes(file)));
         assertEquals(existingAccount,
