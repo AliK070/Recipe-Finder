@@ -74,11 +74,13 @@ public class TheMealDBClient {
             }
             return response.body();
         } catch (InterruptedException exception) {
+            // Restore the interrupt flag before translating the failure to I/O.
             Thread.currentThread().interrupt();
             throw new IOException("TheMealDB request was interrupted", exception);
         }
     }
 
+    /** Extracts meal objects without treating braces inside quoted values as structure. */
     public List<TheMealDBRecipeDto> parseMeals(String json) {
         List<TheMealDBRecipeDto> meals = new ArrayList<>();
         if (json == null || json.trim().isEmpty()) {

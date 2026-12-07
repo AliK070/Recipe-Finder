@@ -31,6 +31,7 @@ public final class JsonAccountRepository implements AccountRepository {
         this(file, new ObjectMapper(), new AtomicJsonWriter());
     }
 
+    /** Allows supplying a writer implementation, such as a failing writer in persistence tests. */
     public JsonAccountRepository(Path file, JsonFileWriter writer) {
         this(file, new ObjectMapper(), writer);
     }

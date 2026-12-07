@@ -29,6 +29,7 @@ public final class JsonPreferencesRepository implements PreferencesRepository {
         this(accountsFile, new ObjectMapper(), new AtomicJsonWriter());
     }
 
+    /** Allows supplying a writer implementation, such as a failing writer in persistence tests. */
     public JsonPreferencesRepository(Path accountsFile, JsonFileWriter writer) {
         this(accountsFile, new ObjectMapper(), writer);
     }

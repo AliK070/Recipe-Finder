@@ -36,6 +36,7 @@ public final class JsonFavoriteRepository implements FavoriteRepository, SavedRe
         this(file, new ObjectMapper(), new AtomicJsonWriter());
     }
 
+
     public JsonFavoriteRepository(Path file, JsonFileWriter writer) {
         this(file, new ObjectMapper(), writer);
     }

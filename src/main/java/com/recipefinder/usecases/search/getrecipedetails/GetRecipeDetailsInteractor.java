@@ -20,6 +20,7 @@ public final class GetRecipeDetailsInteractor implements GetRecipeDetailsInputBo
             return;
         }
 
+        // Gateway parsing may fail at runtime as well as over I/O.
         try {
             presenter.prepareSuccessView(new GetRecipeDetailsOutputData(
                     gateway.getRecipeDetails(inputData.getKey())));

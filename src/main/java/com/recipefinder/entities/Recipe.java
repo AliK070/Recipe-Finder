@@ -17,6 +17,7 @@ public final class Recipe {
     public Recipe(RecipeKey key, String name, String instructions, List<Ingredient> ingredients,
                   String thumbnailUrl, String category, String cuisine) {
         this.key = Objects.requireNonNull(key, "key must not be null");
+        // Normalize optional provider fields and isolate the ingredient list from caller changes.
         this.name = name == null ? "" : name;
         this.instructions = instructions == null ? "" : instructions;
         this.ingredients = Collections.unmodifiableList(new ArrayList<>(
